@@ -217,6 +217,8 @@ mod tests {
             assert!(body.trim_start().starts_with("# "), "{name} does not start with a heading");
             // Every comment closes, so a sample entry never leaks out as a real one.
             assert_eq!(text.matches("<!--").count(), text.matches("-->").count(), "{name}");
+            // Starter notes are in English for everyone. An accent beyond Latin-1 is a translation left in.
+            assert!(text.chars().all(|c| c < '\u{100}'), "{name} is not in English");
         }
     }
 

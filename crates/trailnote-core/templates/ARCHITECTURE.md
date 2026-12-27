@@ -1,41 +1,41 @@
 ---
-category: kiến trúc
+category: architecture
 ---
 # Architecture
 
-<!-- SA viết. Mô tả hệ thống đang là gì. Lý do của từng lựa chọn ghi ở DECISIONS.md. Cập nhật khi thêm hoặc bỏ thành phần, đổi luồng dữ liệu, đổi ranh giới module. -->
+<!-- Written by the architect. Describes what the system is today. The reason behind each choice goes in DECISIONS.md. Update when a component is added or removed, a data flow changes, or a module boundary moves. -->
 
 ## Overview
-- Mục đích:
-- Phạm vi (làm / không làm):
-- Công nghệ chính:
+- Purpose:
+- Scope (does / does not do):
+- Main technologies:
 
 ## Components
-- Thành phần, trách nhiệm, thành phần nào gọi thành phần nào:
+- Component, responsibility, what calls what:
 
 ## Data Flow
-- Luồng chính, từ đầu vào tới nơi lưu:
+- Main flow, from input to storage:
 
 ## Code Map
 - Entry points:
-- Thư mục chính và nội dung:
-- Ranh giới module (cái gì không được gọi cái gì):
+- Main folders and what they hold:
+- Module boundaries (what must not call what):
 
 ## Data
-- Lưu ở đâu, schema nằm ở đâu:
+- Where it is stored, where the schema lives:
 - Migration:
 
 ## Integrations
-- Dịch vụ ngoài, API, cách xác thực:
+- External services, APIs, how they authenticate:
 
 ## Deployment
-- Môi trường:
-- Build và phát hành:
-- Biến môi trường (chỉ ghi tên, không ghi giá trị):
+- Environments:
+- Build and release:
+- Environment variables (names only, never values):
 
 ## Constraints
-- Bất biến phải giữ:
-- Giới hạn kỹ thuật:
+- Invariants that must hold:
+- Technical limits:
 
 ## Non-functional Requirements
 - Performance:

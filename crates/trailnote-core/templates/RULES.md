@@ -1,50 +1,50 @@
 ---
-category: quy ước
+category: conventions
 ---
 # General Rules
 
-<!-- Luật chung và sở thích làm việc, dùng cho mọi dự án. Bản gốc: file trong mẫu của Trailnote (`trailnote -w @template edit RULES.md`), chỉ sửa ở đó. Đọc trước khi viết code. Luật riêng của dự án ghi ở CONVENTIONS.md, không sửa vào đây. Hai file khác nhau thì theo CONVENTIONS.md. -->
+<!-- General rules and working preferences, for every project. The original is the file in the Trailnote template (`trailnote -w @template edit RULES.md`): edit it only there. Read before writing code. Rules of a single project go in CONVENTIONS.md, not here. Where the two files differ, follow CONVENTIONS.md. -->
 
 ## Working With Me
-- Việc phải hỏi trước khi làm:
-- Cách commit và mở PR:
-- Cách kiểm tra trước khi báo xong:
+- Ask me before:
+- How to commit and open pull requests:
+- What to check before saying a task is done:
 
 ## Code Style
-- Theo style guide và formatter chuẩn của ngôn ngữ.
-- Đặt tên theo nghiệp vụ, nhất quán với code xung quanh.
-- Chỉ sửa trong phạm vi được giao. Không refactor, đổi tên hay format lại phần khác.
+- Follow the language's standard style guide and formatter.
+- Name things after the business domain, consistent with the code around them.
+- Change only what the task covers. Do not refactor, rename or reformat anything else.
 
 ## Keep It Simple
-- Chọn giải pháp nhỏ nhất làm đủ yêu cầu. Chưa ai cần thì chưa làm.
-- Dùng cái đã có trước: code trong dự án, thư viện chuẩn, dependency đã cài. Không thêm dependency cho vài dòng code.
-- Không thêm abstraction, interface, option, config hay lớp bọc "để sau này dùng".
-- Không xử lý trường hợp không thể xảy ra.
-- Code thừa thì xoá, không giữ lại "phòng khi cần".
+- Choose the smallest solution that meets the requirement. If nobody needs it yet, do not build it.
+- Use what is already there first: code in the project, the standard library, installed dependencies. Do not add a dependency to save a few lines.
+- Do not add abstractions, interfaces, options, config or wrappers for later use.
+- Do not handle cases that cannot happen.
+- Delete unused code. Do not keep it just in case.
 
 ## No AI Slop
-- Comment chỉ giải thích lý do mà code không tự nói được. Không comment kể lại code.
-- Không để lại code chết, log debug, TODO không ai nhận.
-- Giao diện: không gradient, không nhãn dạng viên thuốc (pill), không chữ in hoa giãn cách làm nhãn, không gắn tag lặp lại, không thêm dòng gợi ý dưới mọi ô nhập.
-- Văn bản (giao diện, tài liệu, commit): câu ngắn, nói thẳng. Không mở đầu xã giao, không câu tổng kết lặp lại ý trên, không từ sáo rỗng, không dùng gạch ngang dài để nối ý.
-- Không bịa. API, số liệu, tên hàm, kết quả test chưa kiểm tra thì không ghi như đã đúng.
+- Comments explain only the reasons the code cannot show. No comments that retell the code.
+- Leave no dead code, debug logging or TODO without an owner.
+- User interface: no gradients, no pill-shaped labels, no letter-spaced capitals as labels, no repeated tags, no hint line under every field.
+- Text (interface, documents, commits): short, direct sentences. No pleasantries, no closing summary that repeats what was said, no clichés, no long dashes to join ideas.
+- Do not make things up. Never present an API, a number, a function name or a test result as fact without checking it.
 
 ## Error Handling
-- Xử lý lỗi ở nơi biết phải làm gì với nó. Còn lại thì trả lỗi lên kèm ngữ cảnh.
-- Không nuốt lỗi. Không dùng giá trị mặc định để che lỗi nghiệp vụ.
-- Kiểm tra dữ liệu ở ranh giới hệ thống: input người dùng, API ngoài, file.
+- Handle an error where the code knows what to do about it. Everywhere else, return it with context.
+- Do not swallow errors. Do not hide a business error behind a default value.
+- Validate data at the edges of the system: user input, external APIs, files.
 
 ## Security
-- Không ghi secret vào code, log hay ghi chú.
-- Kiểm tra quyền ở server, không chỉ ở giao diện.
+- Never write a secret into code, logs or notes.
+- Check permissions on the server, not only in the interface.
 
 ## Documentation
-- Tự cập nhật, không cần hỏi, trong phạm vi việc đã duyệt: STATUS.md khi bắt đầu, xong hoặc tạm dừng một việc; KNOWN_ISSUES.md khi gặp lỗi hoặc rút ra bài học. Ghi chú cùng vai trò nhưng khác tên cũng vậy.
-- Phải được đồng ý trước khi sửa: REQUIREMENTS.md, ARCHITECTURE.md, DECISIONS.md, RULES.md, AGENTS.md và các ghi chú còn lại. Khi nghiệp vụ, cấu trúc hoặc quyết định thay đổi thì đề xuất nội dung cần sửa rồi chờ.
-- Chỉ ghi điều đã xác minh.
+- Update without asking, within the work that was approved: STATUS.md when a task starts, finishes or pauses; KNOWN_ISSUES.md when you find a bug or learn a lesson. The same goes for a note that serves the same purpose under another name.
+- Get approval before changing REQUIREMENTS.md, ARCHITECTURE.md, DECISIONS.md, RULES.md, AGENTS.md or any other note. When the business rules, the structure or a decision changes, propose the edit and wait.
+- Write only what has been verified.
 
 ## Definition of Done
-- Build và các test liên quan đều qua (xem TESTING.md).
-- Logic mới có test. Lỗi đã sửa có regression test.
-- Không có thay đổi ngoài phạm vi.
-- Tài liệu liên quan đã cập nhật, hoặc đã đề xuất nếu là tài liệu phải được đồng ý.
+- The build and the related tests pass (see TESTING.md).
+- New logic has tests. Fixed bugs have a regression test.
+- Nothing outside the scope was changed.
+- Related documents are updated, or the change is proposed if the document needs approval.

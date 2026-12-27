@@ -1,35 +1,35 @@
 ---
-category: lỗi đã gặp
+category: known issues
 ---
 # Known Issues
 
-<!-- Ghi lỗi khó hoặc dễ tái diễn, để không phải dò lại lần nữa. Chỉ ghi nguyên nhân đã xác minh. Chưa rõ thì để Status: Open và ghi rõ đâu là giả thuyết. Chép khung dưới đây:
+<!-- Record bugs that were hard to find or are likely to come back, so nobody has to track them down again. Write only a verified cause. If the cause is not known yet, keep Status: Open and say which parts are guesses. Copy the outline below:
 
-## ISSUE-001: Tên lỗi
+## ISSUE-001: Name of the issue
 
 - Date:
 - Status: Open / Resolved / Reopened
 - Severity:
-- Affected: thành phần, phiên bản
+- Affected: component, version
 
 ### Problem
-Triệu chứng, kèm thông báo lỗi nguyên văn.
+Symptoms, with the exact error message.
 
 ### Steps to Reproduce
-Các bước tái hiện.
+How to make it happen.
 
 ### Expected / Actual
-Kết quả mong đợi và kết quả thực tế.
+What should happen and what happens instead.
 
 ### Root Cause
-Nguyên nhân đã xác minh.
+The verified cause.
 
 ### Fix
-Cách sửa và chỗ sửa.
+What was changed and where.
 
 ### Prevention
-Regression test hoặc kiểm tra nào chặn lỗi này quay lại.
+The regression test or check that stops it from coming back.
 
 ### Links
-Commit, pull request, log.
+Commits, pull requests, logs.
 -->

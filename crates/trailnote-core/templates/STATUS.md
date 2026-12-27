@@ -1,18 +1,18 @@
 ---
-category: tiến độ
+category: status
 ---
 # Status
 
-<!-- Việc đang tới đâu. Sửa thẳng file này mỗi khi trạng thái đổi, không giữ lịch sử ở đây. Luật nghiệp vụ ghi ở REQUIREMENTS.md, lý do ghi ở DECISIONS.md. -->
+<!-- Where the work stands. Edit this file in place whenever something changes, and keep no history here. Business rules go in REQUIREMENTS.md, reasons go in DECISIONS.md. -->
 
-- Cập nhật lần cuối:
+- Last updated:
 
 ## In Progress
-| Việc | Trạng thái | Đang chờ gì | Bước tiếp theo |
-|------|------------|-------------|----------------|
+| Task | State | Waiting for | Next step |
+|------|-------|-------------|-----------|
 
 ## Next
-- Việc sẽ làm sau, theo thứ tự ưu tiên:
+- Upcoming work, in order of priority:
 
 ## Done
-- Việc đã xong, kèm ngày và link:
+- Finished work, with date and link:

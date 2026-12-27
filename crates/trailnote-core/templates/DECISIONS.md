@@ -1,27 +1,27 @@
 ---
-category: quyết định
+category: decisions
 ---
 # Architecture Decision Records
 
-<!-- SA viết. Mỗi quyết định khó đảo ngược một mục, mới nhất ở cuối. Không sửa nội dung một ADR đã Accepted: viết ADR mới và đổi Status của ADR cũ thành "Superseded by ADR-xxx". Chép khung dưới đây:
+<!-- Written by the architect. One entry per decision that is hard to reverse, newest last. Do not edit an ADR that is already Accepted: write a new one and change the old one's Status to "Superseded by ADR-xxx". Copy the outline below:
 
-## ADR-001: Tên quyết định
+## ADR-001: Name of the decision
 
 - Date:
 - Status: Proposed / Accepted / Deprecated / Superseded by ADR-xxx
 
 ### Context
-Vấn đề cần quyết định và các ràng buộc.
+The question to decide and the constraints.
 
 ### Options
-Các phương án đã cân nhắc, mỗi phương án một dòng ưu và nhược.
+The options considered, one line of pros and cons each.
 
 ### Decision
-Phương án được chọn và lý do.
+The option chosen and why.
 
 ### Consequences
-Điều trở nên dễ hơn, điều trở nên khó hơn, rủi ro phải theo dõi.
+What gets easier, what gets harder, which risks to watch.
 
 ### Links
-Commit, pull request, tài liệu liên quan.
+Commits, pull requests, related documents.
 -->

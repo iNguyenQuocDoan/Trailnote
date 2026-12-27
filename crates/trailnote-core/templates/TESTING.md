@@ -1,40 +1,40 @@
 ---
-category: kiểm thử
+category: testing
 ---
 # Testing
 
-<!-- QA và dev viết. Đọc trước khi viết hoặc sửa test. -->
+<!-- Written by QA and developers. Read before writing or changing tests. -->
 
 ## Commands
-- Toàn bộ test:
-- Một test:
+- All tests:
+- A single test:
 - Lint, type check, format:
 
 ## Layout
-- Unit test:
-- Integration và E2E test:
-- Fixtures, dữ liệu mẫu:
+- Unit tests:
+- Integration and E2E tests:
+- Fixtures, sample data:
 
 ## What To Test
-- Mỗi thay đổi có logic: happy path, unhappy path, edge case.
-- Mỗi lỗi đã sửa: một regression test, ghi tên test vào KNOWN_ISSUES.md.
-- Acceptance criteria trong REQUIREMENTS.md là nguồn cho test nghiệp vụ.
+- Every change with logic: happy path, unhappy path, edge cases.
+- Every fixed bug: one regression test. Write the test's name in KNOWN_ISSUES.md.
+- The acceptance criteria in REQUIREMENTS.md are the source for business tests.
 
 ## Rules
-- Test kiểm tra hành vi, không kiểm tra chi tiết cài đặt.
-- Test đỏ thì tìm nguyên nhân. Không sửa test cho xanh, không bỏ qua hay xoá test đỏ.
-- Test không phụ thuộc thứ tự chạy, giờ hệ thống hay mạng ngoài.
+- Tests check behavior, not implementation details.
+- When a test fails, find the cause. Do not change a test to make it pass, and do not skip or delete a failing one.
+- Tests do not depend on run order, the system clock or an outside network.
 
 ## Test Cases
-<!-- Test thủ công hoặc kịch bản E2E, mỗi kịch bản một mục:
+<!-- Manual tests or E2E scenarios, one entry each:
 
-### TC-001: Tên
-- Liên quan: US-xxx, ISSUE-xxx
-- Điều kiện trước:
-- Các bước:
-- Kết quả mong đợi:
+### TC-001: Name
+- Related to: US-xxx, ISSUE-xxx
+- Preconditions:
+- Steps:
+- Expected result:
 -->
 
 ## Known Gaps
-- Phần chưa có test:
-- Test chậm hoặc chập chờn:
+- Not covered by tests yet:
+- Slow or flaky tests:

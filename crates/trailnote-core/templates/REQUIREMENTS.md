@@ -1,46 +1,46 @@
 ---
-category: nghiệp vụ
+category: requirements
 ---
 # Requirements
 
-<!-- BA viết. Ghi người dùng cần gì và luật nghiệp vụ. Cách cài đặt ghi ở ARCHITECTURE.md. -->
+<!-- Written by the business analyst. What users need and the business rules. How it is built goes in ARCHITECTURE.md. -->
 
 ## Goal
-- Vấn đề cần giải quyết:
-- Người dùng chính:
-- Thế nào là thành công:
+- Problem to solve:
+- Main users:
+- What success looks like:
 
 ## Scope
-- Trong phạm vi:
-- Ngoài phạm vi:
+- In scope:
+- Out of scope:
 
 ## Glossary
-- Thuật ngữ: nghĩa trong dự án này
+- Term: what it means in this project
 
 ## User Stories
-<!-- Mỗi story một mục:
+<!-- One entry per story:
 
-### US-001: Tên ngắn
-- As a <vai trò>, I want <việc cần làm>, so that <lợi ích>.
+### US-001: Short name
+- As a <role>, I want <task>, so that <benefit>.
 - Acceptance criteria:
-  - Given <bối cảnh>, when <hành động>, then <kết quả>.
+  - Given <context>, when <action>, then <result>.
 - Priority: Must / Should / Could
 - Status: Draft / Ready / Done
 -->
 
 ## Business Rules
-<!-- Mỗi quy tắc một mục:
+<!-- One entry per rule:
 
-### BR-001: Tên quy tắc
-- Áp dụng khi:
-- Quy tắc:
-- Ngoại lệ:
-- Nguồn (ai hoặc văn bản nào quy định):
+### BR-001: Name of the rule
+- Applies when:
+- Rule:
+- Exceptions:
+- Source (the person or document that sets it):
 -->
 
 ## State Transitions
-- Các trạng thái:
-- Chuyển trạng thái hợp lệ, điều kiện, ai được chuyển:
+- States:
+- Allowed transitions, their conditions, and who may make them:
 
 ## Open Questions
-- Câu hỏi chưa có câu trả lời, cần hỏi ai:
+- Questions without an answer yet, and who to ask:

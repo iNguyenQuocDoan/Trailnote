@@ -1,15 +1,15 @@
 ---
-category: quy ước
+category: conventions
 ---
 # Project Conventions
 
-<!-- Chỉ ghi luật riêng của dự án này. Luật chung ở RULES.md. Mục nào không dùng thì xoá. -->
+<!-- Only the rules of this project. General rules are in RULES.md. Delete the sections you do not use. -->
 
 ## Naming and Structure
-- Cách đặt tên, cấu trúc thư mục:
+- Naming, folder structure:
 
 ## Dependencies
-- Thư viện dùng cho việc gì, thư viện không được dùng:
+- Which library is used for what, which libraries are not allowed:
 
 ## Git
 - Branch:
@@ -17,4 +17,4 @@ category: quy ước
 - Pull request:
 
 ## Definition of Done
-- Điều kiện thêm ngoài RULES.md:
+- Conditions on top of RULES.md:
