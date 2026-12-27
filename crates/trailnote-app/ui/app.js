@@ -77,11 +77,11 @@ function isDirty() {
 
 async function confirmLeave() {
   if (!isDirty()) return true;
-  return dialog.ask('Ghi chú này có thay đổi chưa lưu. Bỏ các thay đổi đó?', {
+  return dialog.ask(T.leaveQuestion, {
     title: 'Trailnote',
     kind: 'warning',
-    okLabel: 'Bỏ thay đổi',
-    cancelLabel: 'Ở lại',
+    okLabel: T.discard,
+    cancelLabel: T.stay,
   });
 }
 
@@ -104,9 +104,9 @@ function renderProjects() {
     h('button', {
       'aria-current': String(p.name === state.project),
       disabled: !p.exists,
-      title: p.exists ? p.path : `Không còn thư mục ${p.path}`,
+      title: p.exists ? p.path : T.folderGone(p.path),
       onclick: () => openProject(p.name),
-    }, h('span', {}, p.name), !p.exists && h('span', { class: 'count' }, 'mất thư mục')),
+    }, h('span', {}, p.name), !p.exists && h('span', { class: 'count' }, T.folderMissing)),
   )));
   $('open-template').setAttribute('aria-current', String(state.project === TEMPLATE));
 }
@@ -146,9 +146,9 @@ async function onMemoryChanged() {
     if (text === state.note.original) return;
     state.note = { id, original: text, doc: state.notes.find((d) => d.id === id) ?? state.note.doc };
     renderEditor();
-    say(`${id} vừa được sửa ở nơi khác. Đang hiện bản mới.`);
+    say(T.changedElsewhere(id));
   } catch {
-    say(`${id} đã bị xoá hoặc đổi tên ở nơi khác.`, 'error');
+    say(T.goneElsewhere(id), 'error');
     showHome();
   }
 }
@@ -160,24 +160,24 @@ function showNoProject() {
   $('notes').replaceChildren();
   for (const id of ['search', 'new-note', 'import-files', 'import-folder', 'find-dupes']) $(id).disabled = true;
   $('pane').replaceChildren(h('div', { class: 'view' },
-    h('h1', {}, 'Thêm một dự án để bắt đầu'),
-    h('p', {}, 'Chọn thư mục của dự án. Trailnote tạo thư mục .memory/ trong đó để giữ ghi chú, và thêm vào AGENTS.md một đoạn chỉ cho agent cách đọc chúng.'),
-    h('button', { class: 'primary', onclick: addProject }, 'Chọn thư mục dự án…'),
+    h('h1', {}, T.noProjectTitle),
+    h('p', {}, T.noProjectText),
+    h('button', { class: 'primary', onclick: addProject }, T.chooseProject),
   ));
 }
 
 async function addProject() {
-  const folder = await dialog.open({ directory: true, title: 'Chọn thư mục dự án' });
+  const folder = await dialog.open({ directory: true, title: T.chooseProjectTitle });
   if (!folder) return;
   const { name, copied } = await call('add_project', { path: folder });
   await loadProjects(name);
-  say(copied ? `Đã thêm dự án ${name}, kèm ${copied} ghi chú từ mẫu.` : `Đã thêm dự án ${name}.`, 'ok');
+  say(T.projectAdded(name, copied), 'ok');
 }
 
 async function forgetProject() {
   const ok = await dialog.ask(
-    `Bỏ ${state.project} khỏi danh sách? Thư mục .memory/ và các ghi chú vẫn giữ nguyên trên ổ đĩa.`,
-    { title: 'Trailnote', kind: 'warning', okLabel: 'Bỏ khỏi danh sách', cancelLabel: 'Huỷ' },
+    T.forgetQuestion(state.project),
+    { title: 'Trailnote', kind: 'warning', okLabel: T.forget, cancelLabel: T.cancel },
   );
   if (!ok) return;
   await call('forget_project', { name: state.project });
@@ -222,11 +222,11 @@ function renderFilters() {
       onclick: () => { state.filter = filter; renderFilters(); renderNotes(); },
     }, h('span', {}, label), h('span', { class: 'count' }, String(count))),
   );
-  const byName = (a, b) => a[0].localeCompare(b[0], 'vi');
+  const byName = (a, b) => a[0].localeCompare(b[0], lang);
   $('categories').replaceChildren(
-    item('Tất cả', state.notes.length, null),
+    item(T.all, state.notes.length, null),
     ...[...categories].sort(byName).map(([name, n]) => item(name, n, { kind: 'category', value: name })),
-    ...(uncategorized && categories.size ? [item('Chưa phân loại', uncategorized, UNCATEGORIZED)] : []),
+    ...(uncategorized && categories.size ? [item(T.uncategorized, uncategorized, UNCATEGORIZED)] : []),
   );
   $('tags').replaceChildren(...[...tags].sort(byName).map(([name, n]) => item(name, n, { kind: 'tag', value: name })));
   $('tags-heading').hidden = tags.size === 0;
@@ -241,10 +241,10 @@ function renderNotes() {
   const list = $('notes');
   if (shown.length === 0) {
     const text = state.query
-      ? `Không có ghi chú nào chứa “${state.query}”.`
+      ? T.noMatch(state.query)
       : state.notes.length
-        ? 'Không có ghi chú nào trong mục này.'
-        : 'Chưa có ghi chú. Nhập file .md hoặc tạo ghi chú mới.';
+        ? T.noneHere
+        : T.noNotes;
     list.replaceChildren(h('li', { class: 'empty' }, text));
     return;
   }
@@ -282,16 +282,16 @@ async function openNote(id) {
 function renderEditor() {
   const { doc, original } = state.note;
   const category = h('input', { type: 'text', id: 'meta-category', value: doc.category ?? '' });
-  const tags = h('input', { type: 'text', id: 'meta-tags', value: doc.tags.join(', '), placeholder: 'cách nhau bằng dấu phẩy' });
-  const editor = h('textarea', { id: 'editor', spellcheck: 'false', 'aria-label': 'Nội dung ghi chú' });
+  const tags = h('input', { type: 'text', id: 'meta-tags', value: doc.tags.join(', '), placeholder: T.commaSeparated });
+  const editor = h('textarea', { id: 'editor', spellcheck: 'false', 'aria-label': T.noteText });
   editor.value = original;
   const saveState = h('span', { class: 'save-state', id: 'save-state' });
-  const saveButton = h('button', { class: 'primary', id: 'save', disabled: true, onclick: saveNote }, 'Lưu');
+  const saveButton = h('button', { class: 'primary', id: 'save', disabled: true, onclick: saveNote }, T.save);
   editor.addEventListener('input', () => {
     const dirty = isDirty();
     saveButton.disabled = !dirty;
     saveState.className = 'save-state';
-    saveState.textContent = dirty ? 'Có thay đổi chưa lưu' : '';
+    saveState.textContent = dirty ? T.unsaved : '';
   });
 
   $('pane').replaceChildren(
@@ -300,9 +300,9 @@ function renderEditor() {
       h('p', { class: 'note-id' }, `.memory/${doc.id}`),
     ),
     h('form', { class: 'meta', onsubmit: (e) => { e.preventDefault(); applyMeta(); } },
-      h('label', {}, 'Phân loại', category),
-      h('label', { class: 'grow' }, 'Tag', tags),
-      h('button', { type: 'submit' }, 'Đổi phân loại'),
+      h('label', {}, T.category, category),
+      h('label', { class: 'grow' }, T.tags, tags),
+      h('button', { type: 'submit' }, T.applyMeta),
     ),
     editor,
     h('div', { class: 'editor-bar' }, saveState, saveButton),
@@ -321,20 +321,20 @@ async function saveNote() {
     document.querySelector('.note-title').textContent = doc.title;
     $('save').disabled = !isDirty();
     $('save-state').className = 'save-state';
-    $('save-state').textContent = isDirty() ? 'Có thay đổi chưa lưu' : '';
+    $('save-state').textContent = isDirty() ? T.unsaved : '';
     await loadNotes();
-    say('Đã lưu.', 'ok');
+    say(T.saved, 'ok');
   } catch (err) {
     say(String(err), 'error');
     const saveState = $('save-state');
     saveState.className = 'save-state error';
     if (String(err).includes('changed outside')) {
       saveState.replaceChildren(
-        'File đã bị sửa ở nơi khác. ',
-        h('button', { class: 'quiet', onclick: reloadNote }, 'Mở bản trên ổ đĩa (bỏ thay đổi ở đây)'),
+        T.fileChanged,
+        h('button', { class: 'quiet', onclick: reloadNote }, T.openDiskVersion),
       );
     } else {
-      saveState.textContent = 'Chưa lưu được. Xem lỗi ở thanh dưới cùng.';
+      saveState.textContent = T.saveFailed;
     }
   }
 }
@@ -350,7 +350,7 @@ async function reloadNote() {
 
 async function applyMeta() {
   if (isDirty()) {
-    say('Lưu ghi chú trước khi đổi phân loại.', 'error');
+    say(T.saveFirst, 'error');
     return;
   }
   const { doc } = state.note;
@@ -365,7 +365,7 @@ async function applyMeta() {
   if (!change.category && !change.clear_category && !change.add_tags.length && !change.remove_tags.length) return;
   await call('classify', { project: state.project, id: doc.id, change });
   await reloadNote();
-  say('Đã đổi phân loại.', 'ok');
+  say(T.metaApplied, 'ok');
 }
 
 document.addEventListener('keydown', (e) => {
@@ -383,26 +383,26 @@ function showHome() {
   const empty = state.notes.length === 0;
   if (state.project === TEMPLATE) {
     $('pane').replaceChildren(h('div', { class: 'view' },
-      h('h1', {}, 'Mẫu cho dự án mới'),
-      h('p', {}, 'Khi bạn thêm một dự án chưa có thư mục .memory/, các ghi chú ở đây được chép vào đó, trừ RULES.md. Dự án đã có .memory/ không bị ảnh hưởng. Sửa, thêm, xoá ghi chú mẫu như ghi chú thường.'),
-      h('p', {}, 'RULES.md giữ quy tắc làm việc của riêng bạn và chỉ có một bản ở đây. Kết nối với Claude Code thì mọi phiên đều đọc file này.'),
+      h('h1', {}, T.template),
+      h('p', {}, T.templateText),
+      h('p', {}, T.rulesText),
       h('div', { class: 'row' },
-        h('button', { onclick: showNewNote }, 'Ghi chú mới'),
-        h('button', { onclick: () => pickImport(false) }, 'Nhập file'),
-        h('button', { onclick: () => connectClaude('connect_claude_rules') }, 'Kết nối RULES.md với Claude Code'),
+        h('button', { onclick: showNewNote }, T.newNote),
+        h('button', { onclick: () => pickImport(false) }, T.importFiles),
+        h('button', { onclick: () => connectClaude('connect_claude_rules') }, T.connectRules),
       ),
     ));
     return;
   }
   $('pane').replaceChildren(h('div', { class: 'view' },
-    h('h1', {}, empty ? 'Dự án này chưa có ghi chú' : 'Chọn một ghi chú để xem và sửa'),
+    h('h1', {}, empty ? T.emptyTitle : T.homeTitle),
     h('p', {}, empty
-      ? 'Nhập các file .md có sẵn, hoặc viết ghi chú đầu tiên. Ghi chú được lưu thành file trong .memory/ của dự án.'
-      : `${state.notes.length} ghi chú trong .memory/. Agent đọc danh sách ở .memory/INDEX.md rồi mở ghi chú cần dùng.`),
+      ? T.emptyText
+      : T.homeText(state.notes.length)),
     empty && h('div', { class: 'row' },
-      h('button', { class: 'primary', onclick: () => pickImport(false) }, 'Nhập file'),
-      h('button', { onclick: () => pickImport(true) }, 'Nhập thư mục'),
-      h('button', { onclick: showNewNote }, 'Ghi chú mới'),
+      h('button', { class: 'primary', onclick: () => pickImport(false) }, T.importFiles),
+      h('button', { onclick: () => pickImport(true) }, T.importFolder),
+      h('button', { onclick: showNewNote }, T.newNote),
     ),
   ));
 }
@@ -411,7 +411,7 @@ async function showNewNote() {
   if (!(await confirmLeave())) return;
   state.note = null;
   renderNotes();
-  const name = h('input', { type: 'text', id: 'new-name', placeholder: 'quyet-dinh/chon-database', required: true });
+  const name = h('input', { type: 'text', id: 'new-name', placeholder: T.newNoteExample, required: true });
   $('pane').replaceChildren(h('form', {
     class: 'view',
     onsubmit: async (e) => {
@@ -422,21 +422,21 @@ async function showNewNote() {
       await loadNotes();
       await openNote(doc.id);
       $('editor').focus();
-      say(`Đã tạo ${doc.id}.`, 'ok');
+      say(T.noteCreated(doc.id), 'ok');
     },
   },
-    h('h1', {}, 'Ghi chú mới'),
-    h('p', {}, 'Đặt tên file trong .memory/. Dùng dấu / để đặt vào thư mục con. Tên đã có sẽ không bị ghi đè.'),
-    h('label', { class: 'field' }, 'Tên file', name),
-    h('button', { class: 'primary', type: 'submit' }, 'Tạo ghi chú'),
+    h('h1', {}, T.newNote),
+    h('p', {}, T.newNoteText),
+    h('label', { class: 'field' }, T.fileName, name),
+    h('button', { class: 'primary', type: 'submit' }, T.createNote),
   ));
   name.focus();
 }
 
 async function pickImport(folder) {
   const picked = asList(await dialog.open(folder
-    ? { directory: true, title: 'Chọn thư mục chứa file .md' }
-    : { multiple: true, title: 'Chọn file .md', filters: [{ name: 'Markdown', extensions: ['md'] }] }));
+    ? { directory: true, title: T.pickFolderTitle }
+    : { multiple: true, title: T.pickFilesTitle, filters: [{ name: 'Markdown', extensions: ['md'] }] }));
   if (picked.length === 0) return;
   if (!(await confirmLeave())) return;
   showImportForm(picked, folder);
@@ -446,7 +446,7 @@ function showImportForm(paths, folder) {
   state.note = null;
   renderNotes();
   const category = h('input', { type: 'text', value: state.filter?.kind === 'category' ? state.filter.value : '' });
-  const tags = h('input', { type: 'text', placeholder: 'cách nhau bằng dấu phẩy' });
+  const tags = h('input', { type: 'text', placeholder: T.commaSeparated });
   const keepBoth = h('input', { type: 'checkbox', id: 'keep-both' });
   const shown = paths.slice(0, 8);
   $('pane').replaceChildren(h('form', {
@@ -460,16 +460,16 @@ function showImportForm(paths, folder) {
       });
     },
   },
-    h('h1', {}, folder ? 'Nhập thư mục' : `Nhập ${paths.length} file`),
-    h('p', {}, 'File trùng nội dung với ghi chú đã có sẽ được bỏ qua. Ghi chú cũ không bao giờ bị ghi đè.'),
+    h('h1', {}, folder ? T.importFolderTitle : T.importFilesTitle(paths.length)),
+    h('p', {}, T.importText),
     h('ul', { class: 'sources' },
       shown.map((p) => h('li', {}, p)),
-      paths.length > shown.length && h('li', {}, `và ${paths.length - shown.length} mục khác`),
+      paths.length > shown.length && h('li', {}, T.andMore(paths.length - shown.length)),
     ),
-    h('label', { class: 'field' }, 'Phân loại cho các file này (không bắt buộc)', category),
-    h('label', { class: 'field' }, 'Tag (không bắt buộc)', tags),
-    h('label', { class: 'check' }, keepBoth, 'Nếu trùng tên với ghi chú khác, vẫn nhập dưới tên mới'),
-    h('button', { class: 'primary', type: 'submit' }, 'Nhập'),
+    h('label', { class: 'field' }, T.importCategory, category),
+    h('label', { class: 'field' }, T.importTags, tags),
+    h('label', { class: 'check' }, keepBoth, T.keepBoth),
+    h('button', { class: 'primary', type: 'submit' }, T.import),
   ));
 }
 
@@ -487,24 +487,24 @@ function showImportReport(outcomes, options) {
   const noteLink = (id) => h('button', { class: 'quiet note-link', type: 'button', onclick: () => openNote(id) }, id);
 
   $('pane').replaceChildren(h('div', { class: 'view report' },
-    h('h1', {}, imported.length ? `Đã nhập ${imported.length} ghi chú` : 'Không có ghi chú nào được nhập'),
+    h('h1', {}, T.importedTitle(imported.length)),
     imported.length > 0 && [
-      h('h2', { class: 'ok' }, `Đã nhập (${imported.length})`),
+      h('h2', { class: 'ok' }, T.imported(imported.length)),
       h('ul', { class: 'sources' }, imported.map((o) => h('li', {}, noteLink(o.id)))),
     ],
     duplicates.length > 0 && [
-      h('h2', { class: 'warn' }, `Bỏ qua vì trùng nội dung (${duplicates.length})`),
+      h('h2', { class: 'warn' }, T.skippedDuplicates(duplicates.length)),
       h('ul', { class: 'sources' }, duplicates.map((o) => h('li', {},
-        o.source, h('span', { class: 'detail' }, ' giống '), noteLink(o.existing)))),
+        o.source, h('span', { class: 'detail' }, T.sameAs), noteLink(o.existing)))),
     ],
     conflicts.length > 0 && [
-      h('h2', { class: 'warn' }, `Bỏ qua vì trùng tên (${conflicts.length})`),
-      h('p', {}, 'Đã có ghi chú cùng tên nhưng nội dung khác. Ghi chú cũ được giữ nguyên.'),
+      h('h2', { class: 'warn' }, T.skippedConflicts(conflicts.length)),
+      h('p', {}, T.conflictText),
       h('ul', { class: 'sources' }, conflicts.map((o) => h('li', {},
-        o.source, h('span', { class: 'detail' }, ' trùng tên '), noteLink(o.existing)))),
+        o.source, h('span', { class: 'detail' }, T.nameTakenBy), noteLink(o.existing)))),
       h('button', {
         onclick: () => runImport(conflicts.map((o) => o.source), { ...options, keep_both: true }),
-      }, 'Nhập các file này dưới tên mới'),
+      }, T.importRenamed),
     ],
   ));
 }
@@ -515,10 +515,10 @@ async function showDuplicates() {
   renderNotes();
   const groups = await call('duplicates', { project: state.project });
   $('pane').replaceChildren(h('div', { class: 'view report' },
-    h('h1', {}, groups.length ? `${groups.length} nhóm ghi chú trùng nội dung` : 'Không có ghi chú nào trùng nội dung'),
-    groups.length > 0 && h('p', {}, 'Các ghi chú trong cùng nhóm có phần nội dung giống hệt nhau. Mở từng cái để quyết định giữ cái nào.'),
+    h('h1', {}, T.duplicatesTitle(groups.length)),
+    groups.length > 0 && h('p', {}, T.duplicatesText),
     groups.map((group, i) => [
-      h('h2', {}, `Nhóm ${i + 1}`),
+      h('h2', {}, T.group(i + 1)),
       h('ul', { class: 'sources' }, group.map((id) => h('li', {},
         h('button', { class: 'quiet note-link', onclick: () => openNote(id) }, id)))),
     ]),
@@ -527,15 +527,27 @@ async function showDuplicates() {
 
 async function syncProject() {
   await call('sync', { project: state.project });
-  say('Đã cập nhật .memory/INDEX.md và AGENTS.md.', 'ok');
+  say(T.synced, 'ok');
 }
 
 async function connectClaude(command, args) {
   const { file, added } = await call(command, args);
-  say(added ? `Đã kết nối. Trailnote thêm một dòng vào ${file}.` : `Đã kết nối từ trước, ${file} không đổi.`, 'ok');
+  say(T.connected(file, added), 'ok');
+}
+
+async function changeLanguage(e) {
+  if (!(await confirmLeave())) {
+    e.target.value = lang;
+    return;
+  }
+  localStorage.setItem('lang', e.target.value);
+  location.reload();
 }
 
 // ---------- wiring ----------
+
+$('lang').value = lang;
+$('lang').addEventListener('change', changeLanguage);
 
 $('add-project').addEventListener('click', addProject);
 $('forget').addEventListener('click', forgetProject);

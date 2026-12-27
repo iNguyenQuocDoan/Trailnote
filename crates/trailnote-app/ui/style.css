@@ -52,7 +52,7 @@ button.quiet { border: 0; background: none; color: var(--accent); padding: 5px 8
 button.quiet:hover:not(:disabled) { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-input[type=search], input[type=text] {
+input[type=search], input[type=text], select {
   width: 100%;
   padding: 6px 9px;
   border: 1px solid var(--line);
@@ -91,7 +91,8 @@ input[type=search], input[type=text] {
 }
 .rail h2 { margin: 0 8px 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .rail #tags-heading { margin-top: 14px; }
-.rail footer { margin-top: auto; display: flex; flex-direction: column; }
+.rail footer { margin-top: auto; }
+.rail #project-info { display: flex; flex-direction: column; margin-bottom: 10px; }
 .path { margin: 0 8px 6px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 
 .nav { list-style: none; margin: 0; padding: 0; }
