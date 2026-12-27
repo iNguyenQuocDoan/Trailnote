@@ -5,7 +5,7 @@ category: tiến độ
 
 <!-- Việc đang tới đâu. Sửa thẳng file này mỗi khi trạng thái đổi, không giữ lịch sử ở đây. Luật nghiệp vụ ghi ở REQUIREMENTS.md, lý do ghi ở DECISIONS.md. -->
 
-- Cập nhật lần cuối: 2026-12-24
+- Cập nhật lần cuối: 2026-12-27
 
 ## In Progress
 | Việc | Trạng thái | Đang chờ gì | Bước tiếp theo |
@@ -15,6 +15,9 @@ category: tiến độ
 
 ## Next
 - Việc sẽ làm sau, theo thứ tự ưu tiên:
+  1. Ra bản mới: app trong v0.1.0 chỉ có tiếng Việt.
+  2. Bản dựng sẵn cho macOS và Linux. Hiện chỉ có Windows.
+  3. Giai đoạn 2 trong `docs/spec.md`: `status`, `last_verified`, `trailnote check`. Chưa viết code.
 
 ## Done
 - Việc đã xong, kèm ngày và link:
@@ -31,4 +34,4 @@ category: tiến độ
 - 2026-12-24: đăng `io.github.iNguyenQuocDoan/trailnote` 0.1.0 lên MCP Registry (`mcp-publisher login github` rồi `publish`). API `registry.modelcontextprotocol.io/v0/servers?search=trailnote` trả về bản này, `status: active`. Bản mới thì sửa `version`, link `.mcpb` và `fileSha256` trong `server.json` rồi `publish` lại.
 - 2026-12-24: README (cả hai bản) có mục "Why not just CLAUDE.md?", so sánh thêm với basic-memory. Chụp lại `docs/images/ghi-chu.png` bằng app thật (tiêu đề Trailnote, dự án mẫu `shop-api` trong `TRAILNOTE_HOME` riêng).
 - 2026-12-24: thử plugin từ marketplace GitHub: cài được, MCP kết nối, skill nạp; agent không chắc tra ghi chú (ISSUE-004). Đã sửa: `connect claude` import thêm `@.memory/INDEX.md`, Haiku đúng 4/4. Đã gỡ plugin và marketplace sau khi thử.
-
+- 2026-12-27: app có tiếng Anh và tiếng Việt (`crates/trailnote-app/ui/i18n.js`), 8 ghi chú mẫu viết bằng tiếng Anh, hướng dẫn tiếng Anh `docs/guide.md`. Đã thử app thật trên Windows ở cả hai ngôn ngữ, hộp thoại của hệ điều hành thì giả lập.

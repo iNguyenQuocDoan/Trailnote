@@ -10,7 +10,7 @@ Trailnote was called Engram until December 2026. It is not related to the hosted
 
 Each project keeps its memory as plain Markdown files in a `.memory/` folder, next to the code. Trailnote has no database and no cloud service. The files are the only source of truth, so you can read them, edit them, review them in pull requests and commit them like any other file.
 
-![Trailnote desktop app with a note open](docs/images/ghi-chu.png)
+![Trailnote desktop app with a note open](docs/images/note.png)
 
 ## What it does
 
@@ -159,11 +159,11 @@ cargo test
 
 - Every command reads the whole `.memory/` folder. This stays fast up to a few thousand notes.
 - Search matches substrings and does not rank results.
-- The app's interface is in Vietnamese.
+- The app is in English and Vietnamese. The CLI, the MCP server and error messages are in English only.
 
 ## Documentation
 
-- [User guide, in Vietnamese](docs/huong-dan.md)
+- [User guide](docs/guide.md) ([in Vietnamese](docs/huong-dan.md))
 - [README in Vietnamese](README.vi.md)
 
 ## License

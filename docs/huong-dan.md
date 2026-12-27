@@ -1,5 +1,7 @@
 # Hướng dẫn sử dụng Trailnote
 
+[English](guide.md) | Tiếng Việt
+
 Trailnote giữ ghi chú dài hạn cho AI agent (Claude Code, Codex, Cursor...) ngay trong từng dự án. Ghi chú là file Markdown thường nằm trong thư mục `.memory/`. Agent được dặn đọc mục lục trước, rồi chỉ mở những ghi chú cần cho việc đang làm.
 
 Mọi thứ nằm trên máy bạn. Trailnote không gửi dữ liệu đi đâu và không dùng database.
@@ -20,6 +22,10 @@ Ngoài hai thứ đó, Trailnote không đụng vào file nào khác của dự 
 ## Cài đặt
 
 Tải hoặc build `trailnote-app` (xem [README](../README.vi.md#ứng-dụng-desktop)). Trên Windows đó là một file `trailnote-app.exe`, bấm đúp là chạy, không cần cài.
+
+## Ngôn ngữ
+
+App có tiếng Anh và tiếng Việt. App mở bằng ngôn ngữ của máy, không có thì dùng tiếng Anh. Đổi ở ô dưới cùng của cột trái. Ghi chú viết bằng ngôn ngữ nào cũng được, Trailnote không dịch. Các ghi chú có sẵn trong mẫu và thông báo lỗi viết bằng tiếng Anh.
 
 ## Thêm dự án
 
@@ -162,7 +168,7 @@ Danh sách đầy đủ ở [README](../README.vi.md#các-lệnh).
 Xoá hoặc đổi tên file trong `.memory/` bằng trình quản lý file, rồi bấm **Cập nhật INDEX.md và AGENTS.md**.
 
 **Một dự án hiện "mất thư mục".**
-Thư mục dự án đã bị chuyển hoặc xoá. Bấm vào dự án khác, chọn **Bỏ dự án khỏi danh sách**, rồi **Thêm dự án…** ở vị trí mới. Bỏ khỏi danh sách không xoá file nào.
+Thư mục dự án đã bị chuyển hoặc xoá. Dự án vẫn nằm trong danh sách nhưng không mở được. Chạy `trailnote workspace remove TÊN`, rồi **Thêm dự án…** ở vị trí mới. Bỏ khỏi danh sách không xoá file nào.
 
 **Báo lỗi "AGENTS.md has `<!-- trailnote:start -->` but no `<!-- trailnote:end -->`".**
 Dòng đánh dấu cuối của mục Trailnote trong `AGENTS.md` đã bị xoá. Trailnote dừng lại để không xoá nhầm nội dung của bạn. Mở `AGENTS.md`, xoá phần còn sót của mục "Project memory" hoặc thêm lại dòng `<!-- trailnote:end -->`, rồi thử lại.

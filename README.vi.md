@@ -46,7 +46,7 @@ Yêu cầu khi build:
 - macOS: Xcode Command Line Tools.
 - Linux: `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev` (tên gói trên Debian/Ubuntu).
 
-Trong app:
+App có tiếng Anh và tiếng Việt, mở bằng ngôn ngữ của máy, đổi được ở cuối cột trái. Trong app:
 
 - **Thêm dự án…** chọn thư mục dự án. Trailnote tạo `.memory/` và thêm mục hướng dẫn vào `AGENTS.md`.
 - **Nhập file** / **Nhập thư mục** chọn file `.md`, có thể gán phân loại và tag. Sau khi nhập, app báo rõ file nào đã nhập, file nào bị bỏ qua vì trùng nội dung hay trùng tên. File trùng tên có thể nhập lại dưới tên mới bằng một nút bấm.

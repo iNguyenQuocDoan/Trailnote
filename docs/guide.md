@@ -1,0 +1,169 @@
+# Trailnote user guide
+
+English | [Tiếng Việt](huong-dan.md)
+
+Trailnote keeps long-term notes for AI agents (Claude Code, Codex, Cursor and others) inside each project. Notes are ordinary Markdown files in a `.memory/` folder. The agent is told to read the index first, then open only the notes the current task needs.
+
+Everything stays on your computer. Trailnote sends no data anywhere and uses no database.
+
+## What Trailnote adds to a project
+
+```
+shop-api/
+  AGENTS.md            gets a "Project memory" section that tells agents how to use the notes
+  .memory/
+    INDEX.md           every note, grouped by category (written by Trailnote)
+    api-conventions.md
+    backend/login-flow.md
+```
+
+Trailnote touches nothing else in the project. `CLAUDE.md` is changed only when you click **Connect Claude Code**.
+
+## Install
+
+Download or build `trailnote-app` (see the [README](../README.md#install)). On Windows it is a single file, `trailnote-app.exe`. Double-click it to run.
+
+## Language
+
+The app is available in English and Vietnamese. It starts in your computer's language, or in English if that language is not available. Change it with the box at the bottom of the left column. Your notes can be in any language, and Trailnote never translates them.
+
+## Add a project
+
+Click **Add project…** in the left column and choose the project's root folder. Trailnote then:
+
+1. creates the `.memory/` folder and `.memory/INDEX.md`;
+2. copies the notes in **Template for new projects**, except `RULES.md`, into `.memory/`, if the project had no such folder yet;
+3. adds the section for agents to `AGENTS.md`, creating the file if needed;
+4. remembers the project, so it is listed the next time you open the app.
+
+Adding a project again loses nothing. Trailnote only refreshes the index and the `AGENTS.md` section, and does not copy the template again.
+
+## Template for new projects
+
+If all your projects need the same notes (code conventions, architecture, decisions, known issues), put them in the template. Click **Template for new projects** in the left column. The template opens like a project, and you edit its notes like any others.
+
+The first time you open it, it holds 8 files:
+
+| Note | Written by | Content |
+|---|---|---|
+| `REQUIREMENTS.md` | Business analyst | Goal, scope, user stories and acceptance criteria, business rules |
+| `ARCHITECTURE.md` | Architect | Components, data flow, module boundaries, deployment |
+| `DECISIONS.md` | Architect | Architecture decision records (ADRs): context, options, reasons |
+| `TESTING.md` | QA, developers | Test commands, what to test, test cases |
+| `CONVENTIONS.md` | The team | Rules of this project: naming, dependencies, Git |
+| `KNOWN_ISSUES.md` | Developers | Past bugs: verified cause, fix, how to stop them coming back |
+| `STATUS.md` | Agents, developers | Work in progress, next and done |
+| `RULES.md` | You | Your working rules for every project |
+
+The outlines for each entry (ADR, user story, issue) are inside `<!-- -->`, so an agent does not take them for real data. Delete the notes you do not need.
+
+`RULES.md` is not copied into projects. The template holds the only copy, so you edit it in one place. Click **Connect RULES.md to Claude Code** in the template to make every Claude Code session read it. The file exists only on your computer, so rules the whole team must follow belong in `CONVENTIONS.md`.
+
+The template is copied only into **new** projects, meaning those without a `.memory/` folder. Editing it does not change projects you added earlier.
+
+## Import existing notes
+
+Click **Import files** to choose one or more `.md` files, or **Import folder** to take every `.md` file in a folder and its subfolders. You can set a category and tags for the whole batch first.
+
+Trailnote never overwrites a note. After the import, the app shows the results in three groups:
+
+- **Imported**: the file was copied into `.memory/`.
+- **Skipped, same content**: a note with identical text already exists (the category and tags at the top of the file are ignored). Nothing changed.
+- **Skipped, name taken**: a note with this name exists and its text is different. The existing note was kept. To keep both, click **Import these files under new names**. The new file gets a name such as `login-flow-2.md`.
+
+When it imports a folder, Trailnote skips hidden folders (`.git`, `.memory` and so on), `node_modules` and `target`.
+
+## Read and edit notes
+
+Click a note in the middle column to open it. Edit the text, then click **Save** or press `Ctrl+S` (`Cmd+S` on a Mac).
+
+![A note open in the app](images/note.png)
+
+If the file changes elsewhere while you are editing (an agent writes to it, or you edit it in another program), Trailnote does not save over it. The app says "The file was changed elsewhere" and offers to open the version on disk. That discards what you typed, so copy it first if you need it.
+
+Click **New note** to create one. Use `/` in the name to put it in a subfolder, for example `decisions/choose-database`.
+
+## Categories and tags
+
+A note has one category and any number of tags. Edit them in the two fields above the text, with commas between tags, then click **Update category and tags**. Save any unsaved changes to the note first.
+
+The left column lists categories and tags with the number of notes in each. Click one to filter.
+
+They are written at the top of the file, in a form many other Markdown tools read too:
+
+```markdown
+---
+category: decisions
+tags: [db]
+---
+# Choose Postgres over MongoDB
+```
+
+Category and tag names cannot contain `, [ ] { } : # " '`.
+
+## Search
+
+Type in **Search notes**. The results are the notes that contain every word you typed, ignoring case. The first matching line is shown under each result. Search works together with the category filter in the left column.
+
+## Find duplicate notes
+
+**Find duplicates** lists groups of notes in `.memory/` that have identical text. Trailnote deletes nothing. Open each one to decide which to keep.
+
+## Let agents use the notes
+
+The section in `AGENTS.md` tells the agent to:
+
+- read `.memory/INDEX.md` before starting work;
+- open only the notes that matter, not the whole folder;
+- update `STATUS.md` and `KNOWN_ISSUES.md` by itself, within work you approved, and write only what it has verified;
+- ask before changing, renaming or deleting any other note, above all `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DECISIONS.md` and `RULES.md`;
+- create new notes for verified knowledge that no note covers.
+
+These are instructions, not a lock on the files. Commit `.memory/` to git so you can review every change and share the notes with your team.
+
+Codex, Cursor and many other agents read `AGENTS.md` by themselves. **Claude Code** ignores `AGENTS.md` when the project has a `CLAUDE.md`, and versions before 2.1.277 never read it. Click **Connect Claude Code**, or run `trailnote connect claude`, to add these lines to the project's `CLAUDE.md`. The rest of the file stays as it is:
+
+```markdown
+@AGENTS.md
+@.memory/INDEX.md
+```
+
+The index is included because an agent that is only told to read it first often answers without looking. If you connected a project before the second line existed, click the button again to add it.
+
+While a project is open, the app watches its `.memory/` folder. When an agent or another editor adds, changes or deletes a file, the list and `INDEX.md` update by themselves. An open note you have not edited shows the new version too. If you are in the middle of an edit, the app keeps what you typed and warns you when you save.
+
+`INDEX.md` does not update while the app is closed. After editing files by hand, open the app, click **Update INDEX.md and AGENTS.md**, or run `trailnote sync`.
+
+### Let agents call Trailnote directly (MCP)
+
+Instead of reading the files, an agent can use Trailnote as a tool over MCP. It can list notes, search, read a note and create a note. It cannot edit or delete existing notes this way. If the text looks like it holds an API key, a token, a private key or a password in a URL, Trailnote refuses to save it and names the line.
+
+Install the `trailnote` command first, then see [Connect an agent over MCP](../README.md#connect-an-agent-over-mcp) for Claude Code, Claude Desktop, Cursor and Codex.
+
+## Command line
+
+The `trailnote` command does the same work, for scripts or for agents:
+
+```sh
+trailnote init                          # add the project in the current folder
+trailnote import ~/notes --category api # import a folder
+trailnote search token expired          # search
+trailnote tag login-flow --add security
+trailnote sync                          # update INDEX.md and AGENTS.md
+```
+
+The [README](../README.md#commands) lists every command.
+
+## Questions
+
+**How do I delete or rename a note?**
+Delete or rename the file in `.memory/` with your file manager, then click **Update INDEX.md and AGENTS.md**.
+
+**A project says "folder missing".**
+Its folder was moved or deleted. The entry stays in the list but cannot be opened. Run `trailnote workspace remove NAME`, then add the project again from its new location. Removing it from the list deletes no files.
+
+**I get "AGENTS.md has `<!-- trailnote:start -->` but no `<!-- trailnote:end -->`".**
+The line that ends Trailnote's section in `AGENTS.md` was deleted. Trailnote stops so that it does not remove your own text. Open `AGENTS.md`, delete what is left of the "Project memory" section or put the `<!-- trailnote:end -->` line back, then try again.
+
+**Where is the list of projects kept?**
+In `workspaces.tsv`, in `%APPDATA%\trailnote\` (Windows), `~/Library/Application Support/trailnote/` (macOS) or `~/.config/trailnote/` (Linux).
