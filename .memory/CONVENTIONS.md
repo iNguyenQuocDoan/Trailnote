@@ -6,7 +6,7 @@ category: quy ước
 <!-- Chỉ ghi luật riêng của dự án này. Luật chung ở RULES.md. Mục nào không dùng thì xoá. -->
 
 ## Repo
-- Repo của chủ dự án: https://github.com/iNguyenQuocDoan/Trailnote, public. Hỏi trước mỗi lần push.
+- Repo của chủ dự án: https://github.com/iNguyenQuocDoan/Trailnote, public. Xong việc và test qua thì tự commit và push. Tag và release thì hỏi trước.
 - Push thẳng lên `main`, không qua pull request.
 - Push trong phiên không tương tác: `git -c credential.helper= -c "credential.helper=!gh auth git-credential" push origin main`.
 
