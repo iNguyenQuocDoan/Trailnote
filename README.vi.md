@@ -53,7 +53,7 @@ App có tiếng Anh và tiếng Việt, mở bằng ngôn ngữ của máy, đ�
 - Bấm vào ghi chú để xem và sửa. `Ctrl+S` để lưu. Nếu file đã bị sửa ở nơi khác (bởi agent, editor khác) kể từ lúc mở, app không lưu đè mà cho mở bản trên ổ đĩa.
 - Cột trái lọc theo phân loại và tag. Ô tìm kiếm tìm ghi chú chứa đủ mọi từ.
 - **Tìm trùng lặp** liệt kê các ghi chú có nội dung giống nhau.
-- **Mẫu cho dự án mới**: ghi chú ở đây được chép vào mỗi dự án mới thêm (dự án chưa có `.memory/`). Lần đầu có sẵn 8 file: `ARCHITECTURE` và `DECISIONS` (SA), `REQUIREMENTS` (BA), `TESTING` (QA), `CONVENTIONS` (quy ước riêng của dự án), `KNOWN_ISSUES` (lỗi đã gặp), `STATUS` (tiến độ), `RULES` (quy tắc làm việc của bạn, không chép vào dự án). Sửa, thêm, xoá tuỳ ý.
+- **Mẫu cho dự án mới**: ghi chú ở đây được chép vào mỗi dự án mới thêm (dự án chưa có `.memory/`). Lần đầu có sẵn 9 file: `ARCHITECTURE` và `DECISIONS` (SA), `REQUIREMENTS` (BA), `TESTING` và `EDGE_CASES` (QA), `CONVENTIONS` (quy ước riêng của dự án), `KNOWN_ISSUES` (lỗi đã gặp), `STATUS` (tiến độ), `RULES` (quy tắc làm việc của bạn, không chép vào dự án). Sửa, thêm, xoá tuỳ ý.
 - **Kết nối Claude Code** thêm dòng `@AGENTS.md` và `@.memory/INDEX.md` vào `CLAUDE.md` của dự án đang mở. Nút **Kết nối RULES.md với Claude Code** trong phần mẫu thêm `RULES.md` vào `CLAUDE.md` của riêng bạn, dùng cho mọi dự án.
 - App theo dõi `.memory/` của dự án đang mở. Khi agent hoặc editor khác thêm, sửa, xoá file, danh sách và `INDEX.md` tự cập nhật.
 

@@ -38,6 +38,7 @@ Lõi, chép vào mọi dự án mới:
 | `CONVENTIONS.md` | Quy ước riêng của dự án, quy trình Git |
 | `DECISIONS.md` | Các ADR |
 | `TESTING.md` | Lệnh test, kịch bản test |
+| `EDGE_CASES.md` | Edge case gợi ý, các ca của dự án |
 | `KNOWN_ISSUES.md` | Lỗi đã gặp, bài học, nợ kỹ thuật |
 | `STATUS.md` | Việc đang làm, việc sắp làm, lộ trình |
 

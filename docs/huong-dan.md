@@ -42,7 +42,7 @@ Thêm lại một dự án đã có không làm mất gì. Trailnote chỉ làm 
 
 Nếu dự án nào của bạn cũng cần những ghi chú giống nhau (quy ước code, kiến trúc, các quyết định, lỗi đã gặp), hãy đặt chúng vào mẫu. Bấm **Mẫu cho dự án mới** ở cột trái: mẫu mở ra như một dự án, sửa, thêm, xoá ghi chú như bình thường.
 
-Lần đầu mở, mẫu có sẵn 8 file, chia theo người viết:
+Lần đầu mở, mẫu có sẵn 9 file, chia theo người viết:
 
 | Ghi chú | Ai viết | Nội dung |
 |---|---|---|
@@ -50,6 +50,7 @@ Lần đầu mở, mẫu có sẵn 8 file, chia theo người viết:
 | `ARCHITECTURE.md` | SA | Thành phần, luồng dữ liệu, ranh giới module, triển khai |
 | `DECISIONS.md` | SA | Các quyết định kiến trúc (ADR): bối cảnh, phương án, lý do |
 | `TESTING.md` | QA, dev | Lệnh chạy test, cần test gì, kịch bản test |
+| `EDGE_CASES.md` | QA, dev | Danh sách edge case gợi ý và các ca đã chọn cho dự án |
 | `CONVENTIONS.md` | Cả nhóm | Quy ước riêng của dự án: đặt tên, dependency, Git |
 | `KNOWN_ISSUES.md` | Dev | Lỗi đã gặp: nguyên nhân đã xác minh, cách sửa, cách chặn tái diễn |
 | `STATUS.md` | Agent, dev | Việc đang làm, sắp làm, đã xong |

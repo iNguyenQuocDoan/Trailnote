@@ -42,7 +42,7 @@ Adding a project again loses nothing. Trailnote only refreshes the index and the
 
 If all your projects need the same notes (code conventions, architecture, decisions, known issues), put them in the template. Click **Template for new projects** in the left column. The template opens like a project, and you edit its notes like any others.
 
-The first time you open it, it holds 8 files:
+The first time you open it, it holds 9 files:
 
 | Note | Written by | Content |
 |---|---|---|
@@ -50,6 +50,7 @@ The first time you open it, it holds 8 files:
 | `ARCHITECTURE.md` | Architect | Components, data flow, module boundaries, deployment |
 | `DECISIONS.md` | Architect | Architecture decision records (ADRs): context, options, reasons |
 | `TESTING.md` | QA, developers | Test commands, what to test, test cases |
+| `EDGE_CASES.md` | QA, developers | Checklist of edge cases, and the cases picked for this project |
 | `CONVENTIONS.md` | The team | Rules of this project: naming, dependencies, Git |
 | `KNOWN_ISSUES.md` | Developers | Past bugs: verified cause, fix, how to stop them coming back |
 | `STATUS.md` | Agents, developers | Work in progress, next and done |
