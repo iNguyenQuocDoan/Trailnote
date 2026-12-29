@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 
 use crate::registry::{self, RULES_FILE};
-use crate::{AGENTS_FILE, INDEX_FILE, MEMORY_DIR, Workspace};
+use crate::{AGENTS_FILE, INDEX_FILE, MEMORY_DIR, Workspace, files};
 
 const CLAUDE_FILE: &str = "CLAUDE.md";
 
@@ -33,6 +33,11 @@ pub fn connect_project(home: &Path, ws: &Workspace) -> Result<Connected> {
         return Ok(Connected { file, added: false });
     }
     add_imports(file, &[&format!("@{AGENTS_FILE}"), &format!("@{MEMORY_DIR}/{INDEX_FILE}")])
+}
+
+/// Whether the project's CLAUDE.md brings in the index of its notes.
+pub fn is_connected(ws: &Workspace) -> bool {
+    fs::read_to_string(ws.root().join(CLAUDE_FILE)).is_ok_and(|text| has_import(&text, &format!("@{MEMORY_DIR}/{INDEX_FILE}")))
 }
 
 /// Claude Code's own folder: `CLAUDE_CONFIG_DIR`, otherwise `~/.claude`.
@@ -79,7 +84,7 @@ fn add_imports(file: PathBuf, imports: &[&str]) -> Result<Connected> {
         text.push_str(import);
         text.push_str(eol);
     }
-    fs::write(&file, text).with_context(|| format!("cannot write {}", file.display()))?;
+    files::write(&file, &text)?;
     Ok(Connected { file, added: true })
 }
 
@@ -128,7 +133,9 @@ mod tests {
     #[test]
     fn creates_a_missing_claude_md() {
         let (home, ws) = project();
+        assert!(!is_connected(&ws));
         let done = connect_project(home.path(), &ws).unwrap();
+        assert!(is_connected(&ws));
         assert_eq!(done, Connected { file: ws.root().join("CLAUDE.md"), added: true });
         assert_eq!(fs::read_to_string(done.file).unwrap(), "@AGENTS.md\n@.memory/INDEX.md\n");
         assert!(!connect_project(home.path(), &ws).unwrap().added);

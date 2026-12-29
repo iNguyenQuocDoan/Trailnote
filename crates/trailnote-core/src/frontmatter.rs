@@ -37,7 +37,8 @@ pub fn parse(text: &str) -> (Meta, &str) {
     let mut meta = Meta::default();
     let mut lines = rest[..fm_len].lines().peekable();
     while let Some(line) = lines.next() {
-        if let Some(value) = key_value(line, "category") {
+        let list_follows = lines.peek().is_some_and(|l| l.trim_start().starts_with("- "));
+        if let Some(value) = key_value(line, "category").filter(|v| !v.is_empty() || !list_follows) {
             meta.category = Some(unquote(value)).filter(|c| !c.is_empty());
         } else if let Some(value) = key_value(line, "tags") {
             if value.is_empty() {
@@ -63,6 +64,15 @@ pub fn parse(text: &str) -> (Meta, &str) {
 }
 
 impl Meta {
+    /// Fails when the note has a list of categories, which is kept as it is.
+    pub fn set_category(&mut self, category: &str) -> Result<()> {
+        if self.other.iter().any(|line| key_value(line, "category").is_some()) {
+            bail!("the note's `category` is a list; make it a single value by hand first");
+        }
+        self.category = Some(category.to_string());
+        Ok(())
+    }
+
     pub fn add_tag(&mut self, tag: &str) {
         if !self.tags.iter().any(|t| t == tag) {
             self.tags.push(tag.to_string());
@@ -73,7 +83,7 @@ impl Meta {
         self.tags.retain(|t| t != tag);
     }
 
-    /// Rebuilds the document: this metadata, then `body` untouched.
+    /// Rebuilds the document: this metadata, with the line endings of `body`, then `body` untouched.
     pub fn render(&self, body: &str) -> String {
         let mut lines = self.other.clone();
         if let Some(category) = &self.category {
@@ -85,7 +95,8 @@ impl Meta {
         if lines.is_empty() {
             return body.to_string();
         }
-        format!("---\n{}\n---\n{body}", lines.join("\n"))
+        let eol = if body.contains("\r\n") { "\r\n" } else { "\n" };
+        format!("---{eol}{}{eol}---{eol}{body}", lines.join(eol))
     }
 }
 

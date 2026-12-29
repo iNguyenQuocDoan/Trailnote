@@ -104,7 +104,7 @@ Category and tag names cannot contain `, [ ] { } : # " '`.
 
 ## Search
 
-Type in **Search notes**. The results are the notes that contain every word you typed, ignoring case. The first matching line is shown under each result. Search works together with the category filter in the left column.
+Type in **Search notes**. The results are the notes that contain every word you typed, ignoring case. The line that matches the most words is shown under each result. Search works together with the category filter in the left column.
 
 ## Find duplicate notes
 
@@ -116,9 +116,12 @@ The section in `AGENTS.md` tells the agent to:
 
 - read `.memory/INDEX.md` before starting work;
 - open only the notes that matter, not the whole folder;
-- update `STATUS.md` and `KNOWN_ISSUES.md` by itself, within work you approved, and write only what it has verified;
-- ask before changing, renaming or deleting any other note, above all `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DECISIONS.md` and `RULES.md`;
-- create new notes for verified knowledge that no note covers.
+- keep every note true by itself, within work you approved: progress, bugs, verified knowledge, corrections, and documentation that has to match what was built or decided;
+- ask first only when the change itself is a requirement, business rule, architecture, decision or working rule you have not approved, with all questions in one message;
+- ask before deleting knowledge that is not kept anywhere else;
+- change only the passage that needs it, because another agent may be working on the same note.
+
+What counts is the change, not the file. Correcting a wrong command in `ARCHITECTURE.md` needs no question. Choosing another database does, wherever it is written down.
 
 These are instructions, not a lock on the files. Commit `.memory/` to git so you can review every change and share the notes with your team.
 
@@ -137,7 +140,7 @@ While a project is open, the app watches its `.memory/` folder. When an agent or
 
 ### Let agents call Trailnote directly (MCP)
 
-Instead of reading the files, an agent can use Trailnote as a tool over MCP. It can list notes, search, read a note and create a note. It cannot edit or delete existing notes this way. If the text looks like it holds an API key, a token, a private key or a password in a URL, Trailnote refuses to save it and names the line.
+Instead of reading the files, an agent can use Trailnote as a tool over MCP. It can list notes, search, read a note, create a note and replace one passage of a note. It cannot delete or rename notes this way. If the passage is no longer there because someone else changed it, nothing is written and the agent is told to read the note again. If the text looks like it holds an API key, a token, a private key or a password in a URL, Trailnote refuses to save it and names the line.
 
 Install the `trailnote` command first, then see [Connect an agent over MCP](../README.md#connect-an-agent-over-mcp) for Claude Code, Claude Desktop, Cursor and Codex.
 
@@ -151,6 +154,7 @@ trailnote import ~/notes --category api # import a folder
 trailnote search token expired          # search
 trailnote tag login-flow --add security
 trailnote sync                          # update INDEX.md and AGENTS.md
+trailnote sync --all                    # the same in every registered project
 ```
 
 The [README](../README.md#commands) lists every command.
@@ -159,6 +163,12 @@ The [README](../README.md#commands) lists every command.
 
 **How do I delete or rename a note?**
 Delete or rename the file in `.memory/` with your file manager, then click **Update INDEX.md and AGENTS.md**.
+
+**I installed a new version of Trailnote. Do my projects get its new instructions for agents?**
+Not until they are synced. Run `trailnote sync --all` once. It rewrites only the index and Trailnote's own section of `AGENTS.md` in each registered project. Your copy of `RULES.md` in the template is yours and never changes.
+
+**Git reports a merge conflict in `INDEX.md`.**
+Two branches added notes. Run `trailnote sync` and commit the result: the index is written again from the notes.
 
 **A project says "folder missing".**
 Its folder was moved or deleted. The entry stays in the list but cannot be opened. Run `trailnote workspace remove NAME`, then add the project again from its new location. Removing it from the list deletes no files.

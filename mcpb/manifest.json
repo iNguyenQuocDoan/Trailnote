@@ -28,15 +28,16 @@
     "project": {
       "type": "directory",
       "title": "Project folder",
-      "description": "The project whose .memory/ notes Claude reads and adds to. Set it up first with `trailnote init` or the Trailnote app.",
+      "description": "The project whose .memory/ notes Claude reads and writes. Set it up first with `trailnote init` or the Trailnote app.",
       "required": true
     }
   },
   "tools": [
     { "name": "list_notes", "description": "List the project's notes: id, title, category and tags." },
-    { "name": "search_notes", "description": "Find notes that contain every word of the query." },
+    { "name": "search_notes", "description": "Find notes that contain every word of the query, or the closest ones." },
     { "name": "read_note", "description": "Read the full text of one note." },
-    { "name": "create_note", "description": "Save a new note. Never overwrites, and refuses content that looks like a credential." }
+    { "name": "create_note", "description": "Save a new note. Never overwrites, and refuses content that looks like a credential." },
+    { "name": "edit_note", "description": "Replace one passage of an existing note and leave the rest as it is." }
   ],
   "compatibility": {
     "platforms": ["win32"]

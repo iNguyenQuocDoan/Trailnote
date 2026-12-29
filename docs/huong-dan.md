@@ -104,7 +104,7 @@ Tên phân loại và tag không được chứa các ký tự `, [ ] { } : # " 
 
 ## Tìm kiếm
 
-Gõ vào ô **Tìm trong ghi chú**. Kết quả là những ghi chú chứa đủ mọi từ bạn gõ, không phân biệt hoa thường. Dưới mỗi kết quả có dòng khớp đầu tiên. Tìm kiếm kết hợp được với bộ lọc phân loại ở cột trái.
+Gõ vào ô **Tìm trong ghi chú**. Kết quả là những ghi chú chứa đủ mọi từ bạn gõ, không phân biệt hoa thường. Dưới mỗi kết quả có dòng khớp nhiều từ nhất. Tìm kiếm kết hợp được với bộ lọc phân loại ở cột trái.
 
 ## Tìm ghi chú trùng lặp
 
@@ -116,9 +116,12 @@ Mục Trailnote thêm vào `AGENTS.md` dặn agent:
 
 - đọc `.memory/INDEX.md` trước khi làm việc;
 - chỉ mở ghi chú liên quan, không nạp cả thư mục;
-- tự cập nhật `STATUS.md` và `KNOWN_ISSUES.md` trong phạm vi việc bạn đã duyệt, chỉ ghi điều đã xác minh;
-- hỏi trước khi sửa, đổi tên hay xoá ghi chú khác, nhất là `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `RULES.md`;
-- được tạo ghi chú mới cho kiến thức đã xác minh mà chưa ghi chú nào có.
+- tự giữ mọi ghi chú cho đúng, trong phạm vi việc bạn đã duyệt: tiến độ, lỗi, kiến thức đã xác minh, chỗ viết sai, tài liệu phải khớp với thứ đã làm hoặc đã chốt;
+- chỉ hỏi khi bản thân thay đổi là yêu cầu, nghiệp vụ, kiến trúc, quyết định hoặc quy tắc bạn chưa duyệt, và gom hết câu hỏi vào một lần;
+- hỏi trước khi xoá kiến thức không còn lưu ở đâu khác;
+- chỉ sửa đúng đoạn cần sửa, vì agent khác có thể đang sửa cùng ghi chú.
+
+Điều quyết định là thay đổi gì, không phải nằm ở file nào. Sửa một lệnh ghi sai trong `ARCHITECTURE.md` thì không cần hỏi. Đổi sang database khác thì phải hỏi, dù ghi ở file nào.
 
 Đây là lời dặn, không phải khoá file. Nên commit `.memory/` vào git để xem lại được mọi thay đổi.
 
@@ -137,7 +140,7 @@ Khi app không mở, `INDEX.md` không tự cập nhật. Sau khi sửa file b�
 
 ### Cho agent gọi thẳng Trailnote (MCP)
 
-Thay vì tự đọc file, agent có thể dùng Trailnote như một công cụ qua MCP. Khi đó agent có 4 việc: xem danh sách ghi chú, tìm kiếm, đọc một ghi chú, và tạo ghi chú mới. Agent không sửa hay xoá được ghi chú cũ qua đường này. Nếu nội dung có vẻ chứa API key, token, private key hay mật khẩu trong URL, Trailnote từ chối lưu và báo dòng nào. Agent cần ghi tên biến môi trường thay cho giá trị thật.
+Thay vì tự đọc file, agent có thể dùng Trailnote như một công cụ qua MCP. Khi đó agent có 5 việc: xem danh sách ghi chú, tìm kiếm, đọc một ghi chú, tạo ghi chú mới, và thay một đoạn trong ghi chú. Agent không xoá hay đổi tên được ghi chú qua đường này. Nếu đoạn cần thay không còn vì nơi khác đã sửa, Trailnote không ghi gì và báo agent đọc lại. Nếu nội dung có vẻ chứa API key, token, private key hay mật khẩu trong URL, Trailnote từ chối lưu và báo dòng nào. Agent cần ghi tên biến môi trường thay cho giá trị thật.
 
 Cần cài lệnh `trailnote` trước (xem [README](../README.vi.md#dòng-lệnh)). Sau đó, với Claude Code, chạy trong thư mục dự án:
 
@@ -159,11 +162,18 @@ trailnote import ~/notes --category api # nhập thư mục
 trailnote search token hết hạn          # tìm kiếm
 trailnote tag luong-dang-nhap --add security
 trailnote sync                          # cập nhật INDEX.md và AGENTS.md
+trailnote sync --all                    # làm việc đó cho mọi dự án đã đăng ký
 ```
 
 Danh sách đầy đủ ở [README](../README.vi.md#các-lệnh).
 
 ## Câu hỏi thường gặp
+
+**Cài bản Trailnote mới rồi, các dự án có nhận lời dặn mới cho agent không?**
+Chưa, phải đồng bộ. Chạy `trailnote sync --all` một lần. Lệnh này chỉ ghi lại mục lục và phần của Trailnote trong `AGENTS.md` ở từng dự án đã đăng ký. `RULES.md` trong mẫu là của bạn, Trailnote không bao giờ sửa.
+
+**Git báo xung đột ở `INDEX.md`.**
+Hai nhánh cùng thêm ghi chú. Chạy `trailnote sync` rồi commit: mục lục được ghi lại từ các ghi chú.
 
 **Xoá hoặc đổi tên ghi chú thế nào?**
 Xoá hoặc đổi tên file trong `.memory/` bằng trình quản lý file, rồi bấm **Cập nhật INDEX.md và AGENTS.md**.

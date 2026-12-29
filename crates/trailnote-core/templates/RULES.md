@@ -39,12 +39,13 @@ category: conventions
 - Check permissions on the server, not only in the interface.
 
 ## Documentation
-- Update without asking, within the work that was approved: STATUS.md when a task starts, finishes or pauses; KNOWN_ISSUES.md when you find a bug or learn a lesson. The same goes for a note that serves the same purpose under another name.
-- Get approval before changing REQUIREMENTS.md, ARCHITECTURE.md, DECISIONS.md, RULES.md, AGENTS.md or any other note. When the business rules, the structure or a decision changes, propose the edit and wait.
+- Within the work that was approved, keep every note true without asking, whichever file it is in: progress, bugs and their causes, verified knowledge, corrections, and documentation that has to match what was built or decided.
+- Get approval first only when the change itself is new: a requirement, business rule, architecture, decision or working rule I have not approved. What I asked for or agreed to is approved. A wish, a doubt or an idea still being weighed is not. Put all open questions into one message.
+- Also get approval before deleting knowledge that is not kept anywhere else.
 - Write only what has been verified.
 
 ## Definition of Done
 - The build and the related tests pass (see TESTING.md).
 - New logic has tests. Fixed bugs have a regression test.
 - Nothing outside the scope was changed.
-- Related documents are updated, or the change is proposed if the document needs approval.
+- Related documents are updated. A change that still needs approval is proposed.

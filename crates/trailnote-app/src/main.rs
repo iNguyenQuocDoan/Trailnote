@@ -89,8 +89,10 @@ async fn watch(app: tauri::AppHandle, state: tauri::State<'_, MemoryWatch>, proj
         let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
             let Ok(event) = res else { return };
             let changes = matches!(event.kind, EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_));
-            // Skip our own INDEX.md rewrites, or each one would trigger the next.
-            if changes && event.paths.iter().any(|p| !p.ends_with(INDEX_FILE)) {
+            // Skip our own INDEX.md rewrites and the temporary files behind every write,
+            // or each one would trigger the next.
+            let ours = |p: &PathBuf| p.ends_with(INDEX_FILE) || p.extension().is_some_and(|ext| ext == "tmp");
+            if changes && !event.paths.iter().all(ours) {
                 let _ = tx.send(());
             }
         })?;
@@ -112,9 +114,7 @@ async fn watch(app: tauri::AppHandle, state: tauri::State<'_, MemoryWatch>, proj
 #[tauri::command]
 async fn forget_project(name: String) -> Reply<()> {
     reply(|| {
-        let mut reg = Registry::load(&home()?)?;
-        reg.remove(&name)?;
-        reg.save()
+        registry::forget_project(&home()?, &name).map(drop)
     })
 }
 
@@ -145,7 +145,12 @@ async fn classify(project: String, id: String, change: MetaChange) -> Reply<Doc>
 
 #[tauri::command]
 async fn search(project: String, query: String) -> Reply<Vec<SearchResult>> {
-    reply(|| open(&project)?.search(&query))
+    reply(|| {
+        let mut results = open(&project)?.search(&query)?;
+        // While someone is still typing a word, near misses would only get in the way.
+        results.retain(|r| r.missing.is_empty());
+        Ok(results)
+    })
 }
 
 #[tauri::command]

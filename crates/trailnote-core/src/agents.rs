@@ -15,11 +15,12 @@ This project keeps long-term notes as Markdown files in `.memory/`.
 
 - Before a task, read `.memory/INDEX.md`. It lists every note, grouped by category.
 - Open only the notes that relate to the task. Do not load the whole folder.
-- If the `trailnote` MCP server is connected, use its tools (`list_notes`, `search_notes`, `read_note`, `create_note`). Otherwise run `trailnote search <words>` or search `.memory/` directly.
-- Update without asking, within the work the user approved: `STATUS.md` when a task starts, finishes or changes state, and `KNOWN_ISSUES.md` when you find a bug or learn a lesson. The same goes for a note that serves the same purpose under another name. Write only what you have verified.
-- Ask before changing `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `RULES.md`, `AGENTS.md` or any other existing note: propose the change and wait for approval. The same goes for renaming or deleting a note.
-- You may add a new note for verified knowledge that no note covers. It must not change a requirement, the architecture or a decision.
-- Never edit `INDEX.md`. Trailnote generates it.
+- If the `trailnote` MCP server is connected, use its tools (`list_notes`, `search_notes`, `read_note`, `create_note`, `edit_note`). Otherwise run `trailnote search <words>` or search `.memory/` directly.
+- Within the work the user approved, keep every note true without asking, whichever file it is in: progress, bugs and their causes, verified knowledge, corrections, and documentation that has to match what was built or decided. Write only what you have verified.
+- Ask first only when the change itself is something the user has not approved: a new or different requirement, business rule, architecture, decision or working rule. What the user asked for or agreed to is approved, so write it down. A wish, a doubt or an idea still being weighed ('X may be nicer') is not: leave the notes as they are and ask. Put all open questions into one message.
+- Also ask before deleting knowledge that is not kept anywhere else.
+- Change only the passage that needs it, starting from the file as it is now. Another agent may have edited it since you read it.
+- Never edit `INDEX.md`. Trailnote generates it. After you add, rename, retitle or delete a note without the MCP tools, run `trailnote sync`.
 ";
 
 pub fn block() -> String {
@@ -32,6 +33,8 @@ pub fn upsert(existing: Option<&str>) -> Result<String> {
     let Some(text) = existing.filter(|t| !t.trim().is_empty()) else {
         return Ok(format!("{block}\n"));
     };
+    let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let block = block.replace('\n', eol);
     for (start_marker, end_marker) in [(START, END), OLD_MARKERS] {
         if let Some(start) = text.find(start_marker) {
             let Some(len) = text[start..].find(end_marker) else {
@@ -41,7 +44,7 @@ pub fn upsert(existing: Option<&str>) -> Result<String> {
             return Ok(format!("{}{block}{}", &text[..start], &text[end..]));
         }
     }
-    Ok(format!("{}\n\n{block}\n", text.trim_end()))
+    Ok(format!("{}{eol}{eol}{block}{eol}", text.trim_end()))
 }
 
 #[cfg(test)]
@@ -82,17 +85,16 @@ mod tests {
     }
 
     #[test]
-    fn says_which_notes_need_approval() {
-        let line = |start: &str| BODY.lines().find(|l| l.starts_with(start)).unwrap();
-        let free = line("- Update without asking");
-        let controlled = line("- Ask before changing");
-        for note in ["STATUS.md", "KNOWN_ISSUES.md"] {
-            assert!(free.contains(note) && !controlled.contains(note), "{note}");
+    fn approval_depends_on_the_change_and_not_on_the_file() {
+        let ask = BODY.lines().find(|l| l.starts_with("- Ask first only")).unwrap();
+        for kind in ["requirement", "business rule", "architecture", "decision", "working rule"] {
+            assert!(ask.contains(kind), "{kind}");
         }
-        // Projects set up before the starter notes use their own file names.
-        assert!(free.contains("same purpose"));
-        for note in ["REQUIREMENTS.md", "ARCHITECTURE.md", "DECISIONS.md", "RULES.md", "AGENTS.md"] {
-            assert!(controlled.contains(note) && !free.contains(note), "{note}");
+        // Without this, Haiku wrote "SQLite may be nicer" down as a decision.
+        assert!(ask.contains("still being weighed"));
+        // Only the generated index is off limits by name.
+        for note in ["STATUS", "KNOWN_ISSUES", "REQUIREMENTS", "ARCHITECTURE", "DECISIONS", "RULES"] {
+            assert!(!BODY.contains(&format!("{note}.md")), "{note}");
         }
     }
 }

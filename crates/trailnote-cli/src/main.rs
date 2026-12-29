@@ -60,7 +60,7 @@ enum Cmd {
     Show { note: String },
     /// Open a note in $VISUAL or $EDITOR (notepad on Windows, vi elsewhere)
     Edit { note: String },
-    /// Find notes containing every word
+    /// Find notes containing every word, or the closest ones if none does
     Search {
         #[arg(required = true)]
         words: Vec<String>,
@@ -84,7 +84,11 @@ enum Cmd {
     /// Show notes in .memory/ that have the same content
     Dupes,
     /// Rebuild .memory/INDEX.md and the AGENTS.md section
-    Sync,
+    Sync {
+        /// Every registered project, for example after updating trailnote
+        #[arg(long)]
+        all: bool,
+    },
     /// Make an agent read trailnote's instructions without setting it up by hand
     Connect {
         #[command(subcommand)]
@@ -122,6 +126,9 @@ fn main() -> Result<()> {
         Cmd::Workspace { cmd } => workspace(cmd),
         Cmd::Mcp { root } => mcp::serve(root.map_or_else(std::env::current_dir, Ok)?),
         Cmd::Connect { cmd: ConnectCmd::Claude { global } } => connect_claude(global, cli.workspace.as_deref()),
+        // clap's conflicts_with misses a global option given before the subcommand.
+        Cmd::Sync { all: true } if cli.workspace.is_some() => bail!("use either --workspace or --all"),
+        Cmd::Sync { all: true } => sync_all(),
         cmd => run(cmd, open(cli.workspace.as_deref())?),
     }
 }
@@ -152,6 +159,33 @@ fn init(path: Option<PathBuf>, name: Option<String>) -> Result<()> {
     if copied > 0 {
         println!("added {copied} notes from the template (edit it with `trailnote -w @template ...`)");
     }
+    if !claude::is_connected(&ws) {
+        println!("Claude Code: run `trailnote connect claude` there, or it may never look at the notes");
+    }
+    Ok(())
+}
+
+fn sync_all() -> Result<()> {
+    let home = home()?;
+    let mut failed = 0;
+    for project in registry()?.entries() {
+        if !project.path.join(MEMORY_DIR).is_dir() {
+            println!("{}: missing, skipped", project.name);
+            continue;
+        }
+        match Workspace::open(&project.path).and_then(|ws| registry::sync(&home, &ws)) {
+            Ok(changed) if changed.is_empty() => println!("{}: up to date", project.name),
+            Ok(changed) => println!("{}: updated {}", project.name, changed.join(" and ")),
+            // One broken project must not keep the others from being updated.
+            Err(e) => {
+                failed += 1;
+                eprintln!("{}: {e:#}", project.name);
+            }
+        }
+    }
+    if failed > 0 {
+        bail!("{failed} projects were not updated");
+    }
     Ok(())
 }
 
@@ -168,9 +202,9 @@ fn connect_claude(global: bool, workspace: Option<&str>) -> Result<()> {
 }
 
 fn workspace(cmd: WorkspaceCmd) -> Result<()> {
-    let mut reg = registry()?;
     match cmd {
         WorkspaceCmd::List => {
+            let reg = registry()?;
             if reg.entries().is_empty() {
                 println!("no workspaces yet; run `trailnote init` in a project");
             }
@@ -180,8 +214,7 @@ fn workspace(cmd: WorkspaceCmd) -> Result<()> {
             }
         }
         WorkspaceCmd::Remove { name } => {
-            let e = reg.remove(&name)?;
-            reg.save()?;
+            let e = registry::forget_project(&home()?, &name)?;
             println!("forgot {:?}; files in {} were not touched", e.name, e.path.display());
         }
     }
@@ -247,8 +280,14 @@ fn run(cmd: Cmd, ws: Workspace) -> Result<()> {
             if results.is_empty() {
                 println!("nothing found");
             }
+            if results.first().is_some_and(|r| !r.missing.is_empty()) {
+                println!("no note has every word; the closest:");
+            }
             for r in results {
                 print_doc(&r.doc);
+                if !r.missing.is_empty() {
+                    println!("    without: {}", r.missing.join(", "));
+                }
                 for (line, text) in r.lines.iter().take(5) {
                     println!("    {line}: {text}");
                 }
@@ -273,7 +312,7 @@ fn run(cmd: Cmd, ws: Workspace) -> Result<()> {
                 println!("same content: {}", group.join(", "));
             }
         }
-        Cmd::Sync => {
+        Cmd::Sync { .. } => {
             let changed = registry::sync(&home()?, &ws)?;
             if changed.is_empty() {
                 println!("{} is up to date", ws.root().display());

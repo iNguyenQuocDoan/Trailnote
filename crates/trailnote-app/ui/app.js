@@ -70,9 +70,13 @@ function splitTags(text) {
 
 // ---------- unsaved changes ----------
 
+// A textarea turns every line ending into \n, so notes saved with \r\n need both ways.
+const toEditor = (text) => text.replace(/\r\n?/g, '\n');
+const fromEditor = (text, original) => (original.includes('\r\n') ? text.replace(/\n/g, '\r\n') : text);
+
 function isDirty() {
   const editor = $('editor');
-  return Boolean(state.note && editor && editor.value !== state.note.original);
+  return Boolean(state.note && editor && editor.value !== toEditor(state.note.original));
 }
 
 async function confirmLeave() {
@@ -311,7 +315,7 @@ function renderEditor() {
 
 async function saveNote() {
   if (!isDirty()) return;
-  const content = $('editor').value;
+  const content = fromEditor($('editor').value, state.note.original);
   try {
     const doc = await invoke('save_note', {
       project: state.project, id: state.note.id, expected: state.note.original, content,

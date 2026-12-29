@@ -67,7 +67,7 @@ cargo tauri build
 
 ## Dòng lệnh
 
-Cần Rust 1.85 trở lên (edition 2024).
+Cần Rust 1.89 trở lên.
 
 ```sh
 cargo install --path crates/trailnote-cli
@@ -80,6 +80,7 @@ Lệnh `trailnote` được cài vào `~/.cargo/bin`.
 ```sh
 cd my-project
 trailnote init                                  # tạo .memory/, INDEX.md và thêm mục vào AGENTS.md
+trailnote connect claude                        # chỉ cho Claude Code: nạp mục lục vào mọi phiên
 trailnote import ~/notes/auth.md                # nhập một file
 trailnote import ~/notes/backend --category api # nhập cả thư mục, gán category
 trailnote list
@@ -88,7 +89,7 @@ trailnote search token hết hạn
 
 ## Kết nối agent qua MCP
 
-`trailnote mcp` chạy một MCP server qua stdio. Agent có 4 công cụ: `list_notes`, `search_notes`, `read_note`, `create_note`. Không có công cụ sửa hay xoá: ghi chú cũ không bị agent đổi qua đường này. Ghi chú có vẻ chứa thông tin đăng nhập (API key, token GitHub hay AWS, private key, mật khẩu nằm trong URL) bị từ chối, để nó không lọt vào file được commit.
+`trailnote mcp` chạy một MCP server qua stdio. Agent có 5 công cụ: `list_notes`, `search_notes`, `read_note`, `create_note`, `edit_note`. `edit_note` chỉ thay một đoạn và giữ nguyên phần còn lại; đoạn đó đã bị nơi khác sửa thì không ghi gì. Không có công cụ xoá. Ghi chú có vẻ chứa thông tin đăng nhập (API key, token GitHub hay AWS, private key, mật khẩu nằm trong URL) bị từ chối, để nó không lọt vào file được commit.
 
 Cần cài lệnh `trailnote` vào PATH trước (`cargo install --path crates/trailnote-cli`).
 
@@ -140,7 +141,7 @@ my-project/
     backend/db.md
 ```
 
-`AGENTS.md` hướng dẫn agent đọc `INDEX.md` trước, rồi chỉ mở những ghi chú liên quan đến việc đang làm, không nạp cả thư mục. Agent được tự cập nhật `STATUS.md` và `KNOWN_ISSUES.md`, còn ghi chú khác phải hỏi trước khi sửa. Phần nằm ngoài hai dấu đánh dấu là của bạn, Trailnote không động vào. Nếu `AGENTS.md` chưa có thì Trailnote tạo mới.
+`AGENTS.md` hướng dẫn agent đọc `INDEX.md` trước, rồi chỉ mở những ghi chú liên quan đến việc đang làm, không nạp cả thư mục. Trong phạm vi việc đã duyệt, agent tự cập nhật mọi ghi chú. Agent chỉ hỏi khi thay đổi yêu cầu, nghiệp vụ, kiến trúc, quyết định hay quy tắc mà bạn chưa duyệt, hoặc khi xoá kiến thức không còn lưu ở đâu khác. Phần nằm ngoài hai dấu đánh dấu là của bạn, Trailnote không động vào. Nếu `AGENTS.md` chưa có thì Trailnote tạo mới.
 
 ## Các lệnh
 
@@ -153,10 +154,10 @@ my-project/
 | `trailnote list [--category C] [--tag T]` | Liệt kê ghi chú. |
 | `trailnote show NOTE` | In nội dung ghi chú. |
 | `trailnote edit NOTE` | Mở ghi chú bằng `$VISUAL` hoặc `$EDITOR`. Nếu không đặt thì dùng `notepad` trên Windows, `vi` trên hệ khác. |
-| `trailnote search WORD... [--category C]` | Tìm ghi chú chứa đủ mọi từ (không phân biệt hoa thường), in các dòng khớp. |
+| `trailnote search WORD... [--category C]` | Tìm ghi chú chứa đủ mọi từ (không phân biệt hoa thường), in các dòng khớp nhất. Không có thì in các ghi chú gần nhất và từ còn thiếu. |
 | `trailnote tag NOTE [--category C \| --clear-category] [--add T]... [--remove T]...` | Đổi category và tag. |
 | `trailnote dupes` | Liệt kê các ghi chú trong `.memory/` có nội dung giống nhau. |
-| `trailnote sync` | Tạo lại `INDEX.md` và mục trong `AGENTS.md`. Chạy sau khi sửa file bằng tay. |
+| `trailnote sync [--all]` | Tạo lại `INDEX.md` và mục trong `AGENTS.md`. Chạy sau khi sửa file bằng tay, hoặc khi git báo xung đột ở `INDEX.md`. `--all` làm cho mọi dự án đã đăng ký, ví dụ sau khi cập nhật Trailnote. |
 | `trailnote connect claude [--global]` | Thêm `@AGENTS.md` và `@.memory/INDEX.md` vào `CLAUDE.md` của dự án. Có `--global` thì thêm `RULES.md` của mẫu vào `CLAUDE.md` của riêng bạn. Chạy lại không sao. |
 | `trailnote mcp [--root PATH]` | Chạy MCP server qua stdio cho agent. |
 
@@ -239,7 +240,8 @@ cargo test
 ## Giới hạn hiện tại
 
 - Mỗi lệnh đọc lại toàn bộ `.memory/`. Với vài nghìn ghi chú vẫn nhanh. Nếu lớn hơn nhiều thì cần thêm index.
-- Tìm kiếm là so khớp chuỗi con, chưa xếp hạng theo độ liên quan.
+- Tìm kiếm là so khớp chuỗi con, xếp ghi chú theo tên, không theo độ liên quan.
+- Trailnote không thấy được thay đổi mà chương trình khác ghi đúng vào khoảnh khắc giữa lúc đọc và lúc thay file.
 - Tiêu đề lấy từ dòng `# ` đầu tiên của thân file, nếu không có thì lấy tên file.
 
 ## Giấy phép

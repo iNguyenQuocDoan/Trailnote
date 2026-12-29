@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
-use crate::{agents, frontmatter};
+use crate::{agents, files, frontmatter};
 
 pub const MEMORY_DIR: &str = ".memory";
 /// Generated list of notes inside `.memory/`; reserved, not a note itself.
@@ -46,7 +46,9 @@ pub enum ImportOutcome {
 #[derive(Debug, Clone, Serialize)]
 pub struct SearchResult {
     pub doc: Doc,
-    /// Matching lines as (line number from 1, trimmed text).
+    /// Words of the query that this note does not have. Only filled when no note has them all.
+    pub missing: Vec<String>,
+    /// Matching lines as (line number from 1, trimmed text), those with the most words first.
     pub lines: Vec<(usize, String)>,
 }
 
@@ -57,6 +59,27 @@ pub struct MetaChange {
     pub clear_category: bool,
     pub add_tags: Vec<String>,
     pub remove_tags: Vec<String>,
+}
+
+impl MetaChange {
+    /// The note's text with this change made to its frontmatter. The body is not touched.
+    pub fn apply(&self, text: &str) -> Result<String> {
+        let (mut meta, body) = frontmatter::parse(text);
+        let before = meta.clone();
+        if self.clear_category {
+            meta.category = None;
+        }
+        if let Some(category) = &self.category {
+            meta.set_category(&frontmatter::check_label(category)?)?;
+        }
+        for tag in &self.add_tags {
+            meta.add_tag(&frontmatter::check_label(tag)?);
+        }
+        for tag in &self.remove_tags {
+            meta.remove_tag(tag.trim());
+        }
+        Ok(if meta == before { text.to_string() } else { meta.render(body) })
+    }
 }
 
 #[derive(Debug)]
@@ -123,6 +146,22 @@ impl Workspace {
         Ok(self.memory_dir().join(rel))
     }
 
+    /// As [`Self::path_of`], but not for the index: what is written there is lost on the next sync.
+    fn note_path(&self, id: &str) -> Result<PathBuf> {
+        let path = self.path_of(id)?;
+        let index = self.memory_dir().join(INDEX_FILE);
+        // `index.md` is the same file on Windows and macOS, but another note on Linux.
+        let same = if cfg!(any(windows, target_os = "macos")) {
+            path.as_os_str().eq_ignore_ascii_case(&index)
+        } else {
+            path == index
+        };
+        if same {
+            bail!("{INDEX_FILE} is generated from the notes; change the notes instead");
+        }
+        Ok(path)
+    }
+
     pub fn read(&self, id: &str) -> Result<String> {
         let path = self.path_of(id)?;
         fs::read_to_string(&path).with_context(|| format!("cannot read note {id:?}"))
@@ -135,12 +174,8 @@ impl Workspace {
     /// Copies Markdown files, or every `.md` file under a folder, into `.memory/`.
     /// Never replaces an existing note: same content is a duplicate, same name is a conflict.
     pub fn import(&self, sources: &[PathBuf], opts: &ImportOptions) -> Result<Vec<ImportOutcome>> {
-        let category = opts.category.as_deref().map(frontmatter::check_label).transpose()?;
-        let tags = opts
-            .tags
-            .iter()
-            .map(|t| frontmatter::check_label(t))
-            .collect::<Result<Vec<_>>>()?;
+        let change =
+            MetaChange { category: opts.category.clone(), add_tags: opts.tags.clone(), ..Default::default() };
 
         // Read every source first, so a bad one stops the import before anything is written.
         let mut plan = Vec::new();
@@ -165,6 +200,7 @@ impl Workspace {
             .map(|(src, rel)| {
                 let text = fs::read_to_string(&src)
                     .with_context(|| format!("cannot read {} as UTF-8 text", src.display()))?;
+                let text = change.apply(&text).with_context(|| format!("cannot import {}", src.display()))?;
                 Ok((src, rel, text))
             })
             .collect::<Result<Vec<_>>>()?;
@@ -192,24 +228,12 @@ impl Workspace {
                 }
                 target = free_name(&target);
             }
-            let content = if category.is_some() || !tags.is_empty() {
-                let (mut meta, body) = frontmatter::parse(&text);
-                if category.is_some() {
-                    meta.category = category.clone();
-                }
-                for tag in &tags {
-                    meta.add_tag(tag);
-                }
-                meta.render(body)
-            } else {
-                text
-            };
             if let Some(dir) = target.parent() {
                 fs::create_dir_all(dir)?;
             }
             // create_new: never replace a file, even one that appeared after the exists() check.
             fs::File::create_new(&target)
-                .and_then(|mut f| f.write_all(content.as_bytes()))
+                .and_then(|mut f| f.write_all(text.as_bytes()))
                 .with_context(|| format!("cannot write {}", target.display()))?;
             let id = id_of(target.strip_prefix(&mem)?);
             if !key.is_empty() {
@@ -226,7 +250,7 @@ impl Workspace {
 
     /// Creates a new note. Fails if a note with that name exists.
     pub fn create(&self, id: &str, content: &str) -> Result<Doc> {
-        let path = self.path_of(id)?;
+        let path = self.note_path(id)?;
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
@@ -266,42 +290,56 @@ impl Workspace {
     /// Replaces a note's text, but only if the file still holds `expected`,
     /// so a change made outside the editor is never lost.
     pub fn save(&self, id: &str, expected: &str, content: &str) -> Result<Doc> {
-        let path = self.path_of(id)?;
-        let current = fs::read_to_string(&path).with_context(|| format!("cannot read note {id:?}"))?;
-        if current != expected {
-            bail!("{id} was changed outside this editor since you opened it; reload it before saving");
+        self.rewrite(id, |current| {
+            if current != expected {
+                bail!("{id} was changed outside this editor since you opened it; reload it before saving");
+            }
+            Ok(content.to_string())
+        })
+    }
+
+    /// Replaces one passage of a note and leaves the rest as it is on disk now, so agents
+    /// working on different parts of a note do not undo each other's changes.
+    pub fn edit(&self, id: &str, old: &str, new: &str) -> Result<Doc> {
+        if old.is_empty() {
+            bail!("the text to replace is empty");
         }
-        fs::write(&path, content).with_context(|| format!("cannot write {}", path.display()))?;
+        self.rewrite(id, |current| {
+            let crlf = current.contains("\r\n");
+            let eol = |text: &str| {
+                let text = text.replace("\r\n", "\n");
+                if crlf { text.replace('\n', "\r\n") } else { text }
+            };
+            let old = eol(old);
+            match current.matches(&old).count() {
+                1 => Ok(current.replacen(&old, &eol(new), 1)),
+                0 => bail!("{id} does not contain the text to replace; read it again, it may have changed"),
+                n => bail!("{id} contains the text to replace {n} times; include more of the text around it"),
+            }
+        })
+    }
+
+    /// Reads a note, lets `change` make the new text, and writes that if it differs.
+    fn rewrite(&self, id: &str, change: impl FnOnce(&str) -> Result<String>) -> Result<Doc> {
+        let path = self.note_path(id)?;
+        let guard = files::lock();
+        let text = fs::read_to_string(&path).with_context(|| format!("cannot read note {id:?}"))?;
+        let new_text = change(&text)?;
+        if new_text != text {
+            files::write(&path, &new_text)?;
+        }
+        drop(guard);
         self.write_index()?;
-        Ok(doc_from(&id_of(path.strip_prefix(self.memory_dir())?), content))
+        Ok(doc_from(&id_of(path.strip_prefix(self.memory_dir())?), &new_text))
     }
 
     /// Changes a note's category and tags. The body is not touched.
     pub fn classify(&self, id: &str, change: &MetaChange) -> Result<Doc> {
-        let path = self.path_of(id)?;
-        let text = fs::read_to_string(&path).with_context(|| format!("cannot read note {id:?}"))?;
-        let (mut meta, body) = frontmatter::parse(&text);
-        if change.clear_category {
-            meta.category = None;
-        }
-        if let Some(category) = &change.category {
-            meta.category = Some(frontmatter::check_label(category)?);
-        }
-        for tag in &change.add_tags {
-            meta.add_tag(&frontmatter::check_label(tag)?);
-        }
-        for tag in &change.remove_tags {
-            meta.remove_tag(tag.trim());
-        }
-        let new_text = meta.render(body);
-        if new_text != text {
-            fs::write(&path, &new_text)?;
-            self.write_index()?;
-        }
-        Ok(doc_from(&id_of(path.strip_prefix(self.memory_dir())?), &new_text))
+        self.rewrite(id, |text| change.apply(text))
     }
 
     /// Notes that contain every word of `query`, case-insensitive, with the lines that match.
+    /// If there are none, the notes with the most of its words, but at least half of them.
     pub fn search(&self, query: &str) -> Result<Vec<SearchResult>> {
         let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
         if words.is_empty() {
@@ -310,20 +348,22 @@ impl Workspace {
         let mut results = Vec::new();
         for (id, text) in self.load_all()? {
             let haystack = format!("{id}\n{text}").to_lowercase();
-            if !words.iter().all(|w| haystack.contains(w.as_str())) {
+            let missing: Vec<String> = words.iter().filter(|w| !haystack.contains(w.as_str())).cloned().collect();
+            if missing.len() * 2 > words.len() {
                 continue;
             }
-            let lines = text
-                .lines()
-                .enumerate()
-                .filter(|(_, line)| {
-                    let line = line.to_lowercase();
-                    words.iter().any(|w| line.contains(w.as_str()))
-                })
-                .map(|(i, line)| (i + 1, line.trim().to_string()))
-                .collect();
-            results.push(SearchResult { doc: doc_from(&id, &text), lines });
+            let hits = |line: &str| {
+                let line = line.to_lowercase();
+                words.iter().filter(|w| line.contains(w.as_str())).count()
+            };
+            let mut lines: Vec<_> =
+                text.lines().enumerate().map(|(i, line)| (hits(line), i + 1, line)).filter(|l| l.0 > 0).collect();
+            lines.sort_by_key(|l| std::cmp::Reverse(l.0));
+            let lines = lines.into_iter().map(|(_, number, line)| (number, line.trim().to_string())).collect();
+            results.push(SearchResult { doc: doc_from(&id, &text), missing, lines });
         }
+        let fewest = results.iter().map(|r| r.missing.len()).min().unwrap_or(0);
+        results.retain(|r| r.missing.len() == fewest);
         Ok(results)
     }
 
@@ -348,6 +388,7 @@ impl Workspace {
         if self.write_index()? {
             changed.push(format!("{MEMORY_DIR}/{INDEX_FILE}"));
         }
+        let _guard = files::lock();
         let path = self.root.join(AGENTS_FILE);
         let old = match fs::read_to_string(&path) {
             Ok(text) => Some(text),
@@ -356,7 +397,7 @@ impl Workspace {
         };
         let new = agents::upsert(old.as_deref())?;
         if old.as_deref() != Some(new.as_str()) {
-            fs::write(&path, new).with_context(|| format!("cannot write {}", path.display()))?;
+            files::write(&path, &new)?;
             changed.push(AGENTS_FILE.to_string());
         }
         Ok(changed)
@@ -365,11 +406,13 @@ impl Workspace {
     /// Rewrites `.memory/INDEX.md`: false when it already said the same.
     pub fn write_index(&self) -> Result<bool> {
         let path = self.memory_dir().join(INDEX_FILE);
+        // Held from listing the notes to writing them down, or an older list could land last.
+        let _guard = files::lock();
         let index = render_index(&self.docs()?);
-        if fs::read_to_string(&path).is_ok_and(|old| old == index) {
+        if fs::read_to_string(&path).is_ok_and(|old| old.replace("\r\n", "\n") == index) {
             return Ok(false);
         }
-        fs::write(&path, index).with_context(|| format!("cannot write {}", path.display()))?;
+        files::write(&path, &index)?;
         Ok(true)
     }
 
@@ -612,6 +655,9 @@ mod tests {
         let bad = src(&dir, "bad.txt", "b");
         assert!(ws.import(&[good, bad], &ImportOptions::default()).is_err());
         assert!(ws.import(&[dir.path().join("missing.md")], &ImportOptions::default()).is_err());
+        let list = src(&dir, "list.md", "---\ncategory:\n  - a\n---\ntext");
+        let category = ImportOptions { category: Some("api".into()), ..Default::default() };
+        assert!(ws.import(&[dir.path().join("src/good.md"), list], &category).is_err());
         assert!(ws.docs().unwrap().is_empty());
     }
 
@@ -698,5 +744,171 @@ mod tests {
         let expected = ws.memory_dir().join("notes").join("a.md");
         assert_eq!(ws.path_of(".memory/notes/a").unwrap(), expected);
         assert_eq!(ws.path_of("notes\\a.md").unwrap(), expected);
+    }
+
+    #[test]
+    fn notes_written_at_the_same_time_are_all_in_the_index() {
+        let (_dir, ws) = setup();
+        std::thread::scope(|s| {
+            for t in 0..8 {
+                let ws = &ws;
+                s.spawn(move || (0..5).for_each(|n| drop(ws.create(&format!("n{t}-{n}"), "# N\n").unwrap())));
+            }
+        });
+        let index = fs::read_to_string(ws.memory_dir().join(INDEX_FILE)).unwrap();
+        assert_eq!(index.matches("\n- [").count(), 40);
+    }
+
+    #[test]
+    fn a_note_is_never_seen_half_written() {
+        let (_dir, ws) = setup();
+        let body = format!("# Big\n{}END\n", "line of text\n".repeat(20_000));
+        ws.create("big", &body).unwrap();
+        std::thread::scope(|s| {
+            let writer = s.spawn(|| {
+                for i in 0..40 {
+                    let (tag, mut change) = (vec!["t".to_string()], MetaChange::default());
+                    *(if i % 2 == 0 { &mut change.add_tags } else { &mut change.remove_tags }) = tag;
+                    ws.classify("big", &change).unwrap();
+                }
+            });
+            while !writer.is_finished() {
+                assert!(ws.read("big").unwrap().ends_with("END\n"));
+            }
+        });
+    }
+
+    #[test]
+    fn windows_line_endings_are_kept() {
+        let (_dir, ws) = setup();
+        // What git leaves on Windows with core.autocrlf.
+        for path in [ws.root().join(AGENTS_FILE), ws.memory_dir().join(INDEX_FILE)] {
+            let text = fs::read_to_string(&path).unwrap();
+            fs::write(&path, text.replace('\n', "\r\n")).unwrap();
+        }
+        assert!(ws.sync().unwrap().is_empty());
+
+        write(&ws.memory_dir().join("n.md"), "---\r\nauthor: me\r\n---\r\n# N\r\n");
+        let change = MetaChange { category: Some("api".into()), ..Default::default() };
+        ws.classify("n", &change).unwrap();
+        assert_eq!(ws.read("n").unwrap(), "---\r\nauthor: me\r\ncategory: api\r\n---\r\n# N\r\n");
+    }
+
+    #[test]
+    fn a_category_written_as_a_list_is_not_broken() {
+        let (_dir, ws) = setup();
+        write(&ws.memory_dir().join("n.md"), "---\nauthor: me\ncategory:\n  - a\n  - b\n---\n# N\n");
+        let tag = MetaChange { add_tags: vec!["t".into()], ..Default::default() };
+        ws.classify("n", &tag).unwrap();
+        let tagged = "---\nauthor: me\ncategory:\n  - a\n  - b\ntags: [t]\n---\n# N\n";
+        assert_eq!(ws.read("n").unwrap(), tagged);
+        // A second `category` key would be invalid YAML.
+        let category = MetaChange { category: Some("api".into()), ..Default::default() };
+        assert!(ws.classify("n", &category).is_err());
+        assert_eq!(ws.read("n").unwrap(), tagged);
+    }
+
+    #[test]
+    fn the_index_cannot_be_written_as_a_note() {
+        let (_dir, ws) = setup();
+        let index = ws.read("INDEX").unwrap();
+        assert!(ws.save("INDEX.md", &index, "# Mine\n").is_err());
+        assert!(ws.classify("INDEX", &MetaChange { add_tags: vec!["t".into()], ..Default::default() }).is_err());
+        fs::remove_file(ws.memory_dir().join(INDEX_FILE)).unwrap();
+        assert!(ws.create("INDEX", "# Mine\n").is_err());
+    }
+
+    #[test]
+    fn a_read_only_note_is_not_replaced() {
+        let (_dir, ws) = setup();
+        ws.create("n", "v1").unwrap();
+        let path = ws.path_of("n").unwrap();
+        let writable = fs::metadata(&path).unwrap().permissions();
+        let mut read_only = writable.clone();
+        read_only.set_readonly(true);
+        fs::set_permissions(&path, read_only).unwrap();
+        assert!(ws.save("n", "v1", "v2").is_err());
+        assert_eq!(ws.read("n").unwrap(), "v1");
+        fs::set_permissions(&path, writable).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_file_stays_a_link_and_keeps_its_mode() {
+        use std::os::unix::fs::PermissionsExt;
+        let (dir, ws) = setup();
+        let target = dir.path().join("shared.md");
+        fs::write(&target, "v1").unwrap();
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o600)).unwrap();
+        let link = ws.memory_dir().join("n.md");
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        ws.save("n", "v1", "v2").unwrap();
+        assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
+        assert_eq!(fs::read_to_string(&target).unwrap(), "v2");
+        assert_eq!(fs::metadata(&target).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+
+    #[test]
+    fn search_shows_the_best_lines_first() {
+        let (_dir, ws) = setup();
+        ws.create("a", "cargo\ncargo\nbuild\nthe cargo build fails\n").unwrap();
+        let lines: Vec<_> = ws.search("cargo build").unwrap()[0].lines.iter().map(|(n, _)| *n).collect();
+        assert_eq!(lines, [4, 1, 2, 3]);
+    }
+
+    #[test]
+    fn search_falls_back_to_the_closest_notes() {
+        let (_dir, ws) = setup();
+        ws.create("near", "cargo build paging file\n").unwrap();
+        ws.create("far", "cargo\n").unwrap();
+        let results = ws.search("Cargo build out-of-memory paging").unwrap();
+        assert_eq!(results.len(), 1);
+        assert_eq!((results[0].doc.id.as_str(), &results[0].missing[..]), ("near.md", &["out-of-memory".to_string()][..]));
+        // Fewer than half of the words is no match at all.
+        assert!(ws.search("cargo one two").unwrap().is_empty());
+        assert!(ws.search("nowhere").unwrap().is_empty());
+        // A note with every word leaves no room for near misses.
+        let results = ws.search("cargo paging").unwrap();
+        assert_eq!((results.len(), results[0].missing.len()), (1, 0));
+    }
+
+    #[test]
+    fn edit_replaces_one_passage() {
+        let (_dir, ws) = setup();
+        ws.create("n", "# N\n- one\n- two\n- two\n").unwrap();
+        assert_eq!(ws.edit("n", "# N\n- one", "# New\n- 1").unwrap().title, "New");
+        assert_eq!(ws.read("n").unwrap(), "# New\n- 1\n- two\n- two\n");
+        let index = fs::read_to_string(ws.memory_dir().join(INDEX_FILE)).unwrap();
+        assert!(index.contains("- [New](<n.md>)"));
+
+        for (old, why) in [("- one", "does not contain"), ("- two", "2 times"), ("", "empty")] {
+            let err = ws.edit("n", old, "x").unwrap_err().to_string();
+            assert!(err.contains(why), "{err}");
+        }
+        assert!(ws.edit("missing", "a", "b").is_err());
+        assert!(ws.edit("INDEX", "# Memory index", "# Mine").is_err());
+        assert_eq!(ws.read("n").unwrap(), "# New\n- 1\n- two\n- two\n");
+
+        write(&ws.memory_dir().join("w.md"), "# W\r\na\r\nb\r\n");
+        ws.edit("w", "a\nb", "a\nc\nd").unwrap();
+        assert_eq!(ws.read("w").unwrap(), "# W\r\na\r\nc\r\nd\r\n");
+    }
+
+    #[test]
+    fn edits_made_at_the_same_time_are_all_kept() {
+        let (_dir, ws) = setup();
+        let line = |n: usize, state: &str| format!("- task {n}: {state}\n");
+        ws.create("STATUS", &(0..24).map(|n| line(n, "open")).collect::<String>()).unwrap();
+        std::thread::scope(|s| {
+            for t in 0..8 {
+                let (ws, line) = (&ws, &line);
+                s.spawn(move || {
+                    for n in t * 3..t * 3 + 3 {
+                        ws.edit("STATUS", &line(n, "open"), &line(n, "done")).unwrap();
+                    }
+                });
+            }
+        });
+        assert_eq!(ws.read("STATUS").unwrap(), (0..24).map(|n| line(n, "done")).collect::<String>());
     }
 }

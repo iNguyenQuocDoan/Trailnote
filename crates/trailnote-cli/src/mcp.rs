@@ -43,12 +43,16 @@ impl Server {
         let result = match message.get("method").and_then(Value::as_str).unwrap_or("") {
             "initialize" => {
                 let asked = params["protocolVersion"].as_str().unwrap_or("");
+                let folder = Workspace::discover(&self.root).map_or_else(
+                    |_| "There is no .memory/ folder here yet: tell the user once that `trailnote init` sets one up.".into(),
+                    |ws| format!("The notes are in {}.", ws.memory_dir().display()),
+                );
                 let version = PROTOCOLS.iter().find(|v| **v == asked).unwrap_or(&PROTOCOLS[0]);
                 json!({
                     "protocolVersion": version,
                     "capabilities": { "tools": {} },
                     "serverInfo": { "name": "trailnote", "version": env!("CARGO_PKG_VERSION") },
-                    "instructions": "Long-term notes for this project. Call list_notes or search_notes first, then read_note only for notes that matter to the task. Save new knowledge with create_note; existing notes cannot be changed here.",
+                    "instructions": format!("Long-term notes for this project. {folder} Call list_notes or search_notes first, then read_note only for notes that matter to the task. Save new knowledge with create_note and keep existing notes true with edit_note. Within approved work this needs no permission; ask the user first only if the change itself is a requirement, business rule, architecture, decision or working rule they have not approved."),
                 })
             }
             "ping" => json!({}),
@@ -89,51 +93,61 @@ impl Server {
             "search_notes" => {
                 let results = ws.search(required("query")?)?;
                 if results.is_empty() {
-                    return Ok("No note contains all of those words.".into());
+                    return Ok("No note contains those words.".into());
                 }
+                let missing = &results[0].missing;
+                let note = if missing.is_empty() { "" } else { "No note contains all of those words. The closest:\n" };
                 let blocks: Vec<String> = results
                     .iter()
                     .map(|r| {
                         let lines: Vec<String> =
                             r.lines.iter().take(5).map(|(n, l)| format!("  line {n}: {l}")).collect();
-                        format!("{}\n{}", describe(&r.doc), lines.join("\n"))
+                        let missing = if r.missing.is_empty() { String::new() } else { format!(" [without: {}]", r.missing.join(", ")) };
+                        format!("{}{missing}\n{}", describe(&r.doc), lines.join("\n"))
                     })
                     .collect();
-                Ok(blocks.join("\n"))
+                Ok(format!("{note}{}", blocks.join("\n")))
             }
             "read_note" => ws.read(required("id")?),
             "create_note" => {
                 let id = required("id")?;
                 let content = args["content"].as_str().context("missing argument `content`")?;
-                if let Some(secret) = secrets::find_secret(content) {
-                    bail!(
-                        "not saved: line {} looks like a {}. Notes are plain files that often get committed. \
-                         Write a placeholder or the name of the environment variable instead.",
-                        secret.line,
-                        secret.kind
-                    );
-                }
-                let doc = ws.create(id, content)?;
+                refuse_secret(content)?;
                 let tags: Vec<String> = match &args["tags"] {
                     Value::Array(items) => items.iter().filter_map(Value::as_str).map(String::from).collect(),
                     Value::Null => Vec::new(),
                     _ => bail!("`tags` must be a list of strings"),
                 };
-                let doc = if text("category").is_some() || !tags.is_empty() {
-                    let change = MetaChange {
-                        category: text("category").map(String::from),
-                        add_tags: tags,
-                        ..Default::default()
-                    };
-                    ws.classify(&doc.id, &change)?
-                } else {
-                    doc
+                let change = MetaChange {
+                    category: text("category").map(String::from),
+                    add_tags: tags,
+                    ..Default::default()
                 };
+                let doc = ws.create(id, &change.apply(content)?)?;
                 Ok(format!("Created {}", describe(&doc)))
+            }
+            "edit_note" => {
+                let passage = |key: &str| args[key].as_str().with_context(|| format!("missing argument `{key}`"));
+                let new = passage("new_text")?;
+                refuse_secret(new)?;
+                let doc = ws.edit(required("id")?, passage("old_text")?, new)?;
+                Ok(format!("Edited {}", describe(&doc)))
             }
             _ => bail!("unknown tool {tool:?}"),
         }
     }
+}
+
+fn refuse_secret(text: &str) -> Result<()> {
+    if let Some(secret) = secrets::find_secret(text) {
+        bail!(
+            "not saved: line {} looks like a {}. Notes are plain files that often get committed. \
+             Write a placeholder or the name of the environment variable instead.",
+            secret.line,
+            secret.kind
+        );
+    }
+    Ok(())
 }
 
 fn describe(doc: &Doc) -> String {
@@ -167,7 +181,7 @@ fn tools() -> Value {
         },
         {
             "name": "search_notes",
-            "description": "Find notes that contain every word of the query (case-insensitive). Returns matching lines.",
+            "description": "Find notes that contain every word of the query (case-insensitive), or the closest ones if none does. Returns the best matching lines.",
             "inputSchema": {
                 "type": "object",
                 "properties": { "query": string("Words to look for") },
@@ -201,6 +215,20 @@ fn tools() -> Value {
             // Never overwrites, so a repeated call changes nothing.
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
         },
+        {
+            "name": "edit_note",
+            "description": "Replace one passage of an existing note and leave the rest as it is. Fails if old_text is not in the note exactly once.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "id": string("Note id from list_notes or search_notes"),
+                    "old_text": string("Text to replace, exactly as read_note returned it"),
+                    "new_text": string("Text to put in its place. To add a line, repeat old_text and put the new line next to it"),
+                },
+                "required": ["id", "old_text", "new_text"],
+            },
+            "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
+        },
     ])
 }
 
@@ -233,6 +261,9 @@ mod tests {
         let reply = server.handle(&init).unwrap();
         assert_eq!(reply["id"], 1);
         assert_eq!(reply["result"]["protocolVersion"], "2025-06-18");
+        // A server started below another project's folder serves that project, so it says which.
+        let folder = server.root.parent().unwrap().join(".memory").display().to_string();
+        assert!(reply["result"]["instructions"].as_str().unwrap().contains(&folder));
 
         let unknown_version = json!({ "jsonrpc": "2.0", "id": 2, "method": "initialize",
             "params": { "protocolVersion": "1999-01-01" } });
@@ -242,9 +273,9 @@ mod tests {
 
         let list = server.handle(&json!({ "jsonrpc": "2.0", "id": "a", "method": "tools/list" })).unwrap();
         let names: Vec<_> = list["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].clone()).collect();
-        assert_eq!(names, ["list_notes", "search_notes", "read_note", "create_note"]);
+        assert_eq!(names, ["list_notes", "search_notes", "read_note", "create_note", "edit_note"]);
         for tool in list["result"]["tools"].as_array().unwrap() {
-            let read_only = tool["name"] != "create_note";
+            let read_only = !["create_note", "edit_note"].contains(&tool["name"].as_str().unwrap());
             assert_eq!(tool["annotations"]["readOnlyHint"], read_only);
             for hint in ["destructiveHint", "idempotentHint", "openWorldHint"] {
                 assert!(tool["annotations"][hint].is_boolean(), "{hint}");
@@ -279,8 +310,38 @@ mod tests {
         assert!(text(&call(&server, "search_notes", json!({ "query": "minute REDIS" }))).contains("line 6: Redis, 5 minute expiry."));
         assert!(text(&call(&server, "read_note", json!({ "id": "decisions/cache" }))).ends_with("# Cache\nRedis, 5 minute expiry.\n"));
 
+        let near = call(&server, "search_notes", json!({ "query": "redis expiry policy" }));
+        assert!(text(&near).starts_with("No note contains all of those words. The closest:\ndecisions/cache.md: Cache"));
+        assert!(text(&near).contains("[without: policy]"));
+        assert_eq!(text(&call(&server, "search_notes", json!({ "query": "kafka" }))), "No note contains those words.");
+
         let bad = call(&server, "read_note", json!({ "id": "../secret" }));
         assert_eq!(bad["isError"], true);
         assert_eq!(call(&server, "search_notes", json!({}))["isError"], true);
+    }
+
+    #[test]
+    fn a_refused_note_leaves_nothing_behind() {
+        let (_dir, server) = server();
+        for wrong in [json!({ "category": "a: b" }), json!({ "tags": "not a list" })] {
+            let mut note = json!({ "id": "x", "content": "# X\n" });
+            note.as_object_mut().unwrap().extend(wrong.as_object().unwrap().clone());
+            assert_eq!(call(&server, "create_note", note)["isError"], true);
+            assert_eq!(text(&call(&server, "list_notes", json!({}))), "No notes.");
+        }
+    }
+
+    #[test]
+    fn edit_changes_one_passage() {
+        let (_dir, server) = server();
+        call(&server, "create_note", json!({ "id": "STATUS", "content": "# Status\n- login: open\n" }));
+        let edit = |old: &str, new: &str| call(&server, "edit_note", json!({ "id": "STATUS", "old_text": old, "new_text": new }));
+        assert_eq!(text(&edit("login: open\n", "login: done\n- logout: open\n")), "Edited STATUS.md: Status");
+        assert_eq!(edit("login: open", "x")["isError"], true);
+
+        let token = ["ghp_", "16C7e42F292c6912E7710c838347Ae178B4a"].concat();
+        assert!(text(&edit("logout: open", &token)).starts_with("not saved"));
+        assert_eq!(text(&call(&server, "read_note", json!({ "id": "STATUS" }))), "# Status\n- login: done\n- logout: open\n");
+        assert_eq!(call(&server, "edit_note", json!({ "id": "STATUS", "old_text": "login" }))["isError"], true);
     }
 }

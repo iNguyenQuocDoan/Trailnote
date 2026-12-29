@@ -1,6 +1,6 @@
 # Đặc tả Trailnote
 
-Trạng thái: đã duyệt ngày 2026-12-21. Giai đoạn 1 đã code trên branch `feat/phase-1`, chưa merge.
+Trạng thái: đã duyệt ngày 2026-12-21. Giai đoạn 1 đã có trong 0.1.0. Các giai đoạn sau chưa làm.
 
 Trailnote giữ ghi chú dài hạn cho AI agent dưới dạng file Markdown trong `.memory/` của từng dự án. Tài liệu này ghi những gì sẽ thêm vào bản 0.1.0, theo thứ tự làm.
 
@@ -78,17 +78,16 @@ Claude Code bỏ qua `AGENTS.md` khi dự án có `CLAUDE.md`, và các bản tr
 
 ### 1.4 Quyền sửa ghi chú
 
-Tách bộ nhớ vận hành khỏi tài liệu định hướng dự án. Mục Trailnote trong `AGENTS.md` và phần Documentation của `RULES.md` cùng ghi một luật:
+Đổi ngày 2026-12-29 theo yêu cầu của chủ repo. Trước đó quyền chia theo tên file, nên agent phải hỏi cả khi chỉ sửa một chỗ ghi sai trong `ARCHITECTURE.md`. Mục Trailnote trong `AGENTS.md`, phần Documentation của `RULES.md` và skill `project-memory` cùng ghi một luật, xét theo bản chất thay đổi:
 
-| Ghi chú | Agent được làm gì |
+| Thay đổi | Agent làm gì |
 |---|---|
-| `STATUS.md`, `KNOWN_ISSUES.md`, hoặc ghi chú cùng vai trò nhưng khác tên | Tự cập nhật trong phạm vi việc đã duyệt, chỉ ghi điều đã xác minh |
-| `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `RULES.md`, `AGENTS.md` | Đề xuất, được đồng ý mới sửa |
-| Ghi chú khác đã có | Như trên. Đổi tên và xoá cũng phải hỏi |
-| Ghi chú mới | Được tạo cho kiến thức đã xác minh, không được thay đổi yêu cầu, kiến trúc hay quyết định |
+| Tiến độ, lỗi, kiến thức đã xác minh, chỗ viết sai, tài liệu phải khớp với thứ đã làm hoặc đã chốt | Tự cập nhật trong phạm vi việc đã duyệt, ở bất kỳ ghi chú nào |
+| Yêu cầu, nghiệp vụ, kiến trúc, quyết định, quy tắc mà người dùng chưa duyệt | Hỏi trước, gom vào một lần |
+| Xoá kiến thức không còn lưu ở đâu khác | Hỏi trước |
 | `INDEX.md` | Không sửa, Trailnote tự sinh |
 
-Đây là lời dặn agent, không phải khoá file. MCP không có thêm công cụ sửa hay xoá. Agent sửa hai file vận hành như file bình thường.
+Đây là lời dặn agent, không phải khoá file. MCP có `edit_note`: thay một đoạn, từ chối nếu đoạn đó không có hoặc có nhiều chỗ. Agent chỉ có MCP (Claude Desktop) không có cách nào khác để cập nhật `STATUS.md`. MCP không có công cụ xoá.
 
 ### 1.5 Sửa lỗi
 
@@ -133,6 +132,8 @@ last_verified: 2026-12-21
 - Trailnote không tự đổi `status`.
 
 ### 2.2 Lệnh `trailnote check`
+
+Ngày 2026-12-29 quét thử 10 dự án đang dùng Trailnote trên máy chủ repo: không có link hỏng, ADR trùng số, `Superseded by` sai, frontmatter thiếu dấu đóng hay dấu xung đột git nào. Chưa làm lệnh này tới khi gặp lỗi thật.
 
 Chỉ báo, không sửa. Có lỗi thì trả mã thoát khác 0. App hiện cùng danh sách. Kiểm tra:
 

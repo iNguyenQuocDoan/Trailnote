@@ -28,9 +28,10 @@ Do not save what the code, the git history or an existing note already says, gue
 
 ## How to save
 
-- New knowledge goes in a new note with `create_note`. Start the content with a `# ` heading. Use a folder in the id when it helps, such as `decisions/cache`.
-- `create_note` never overwrites. Existing notes are changed by editing the file in `.memory/`, and only within these limits:
-  - `STATUS.md` (where work stands) and `KNOWN_ISSUES.md` (bugs and lessons) may be updated without asking, for work the user approved.
-  - Any other existing note: propose the change and wait for the user's approval. The same goes for renaming or deleting a note.
-- Never edit `INDEX.md`. Trailnote generates it.
-- Never write a secret into a note. Name the environment variable instead. `create_note` refuses content that looks like a token, a key or a password.
+- Knowledge that no note covers goes in a new note with `create_note`. Start the content with a `# ` heading. Use a folder in the id when it helps, such as `decisions/cache`.
+- To correct or extend an existing note, use `edit_note`, or edit the file in `.memory/`. Change only the passage that needs it, starting from the note as it is now: another agent may have edited it since you read it.
+- Within the work the user approved, do all of this without asking, whichever file it is in: progress, bugs and their causes, verified knowledge, corrections, and documentation that has to match what was built or decided.
+- Ask first only when the change itself is something the user has not approved: a new or different requirement, business rule, architecture, decision or working rule. What the user asked for or agreed to is approved. A wish, a doubt or an idea still being weighed ('X may be nicer') is not: leave the notes as they are and ask. Put all open questions into one message.
+- Also ask before deleting knowledge that is not kept anywhere else.
+- Never edit `INDEX.md`. Trailnote generates it. After you add, rename, retitle or delete a note file without these tools, run `trailnote sync`.
+- Never write a secret into a note. Name the environment variable instead. `create_note` and `edit_note` refuse text that looks like a token, a key or a password.

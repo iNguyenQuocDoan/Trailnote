@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
-use crate::{INDEX_FILE, MEMORY_DIR, Workspace};
+use crate::{INDEX_FILE, MEMORY_DIR, Workspace, files};
 
 const FILE: &str = "workspaces.tsv";
 
@@ -124,8 +124,21 @@ pub fn init_project(home: &Path, root: &Path, name: Option<String>) -> Result<(S
     let fresh = !root.join(MEMORY_DIR).exists();
     let ws = Workspace::init(&root)?;
     let copied = if fresh { ws.copy_notes_from(&template(home)?, RULES_FILE)? } else { 0 };
+    // Read again: another project may have been added while this one was set up.
+    let _guard = files::lock();
+    let mut reg = Registry::load(home)?;
+    reg.add(&name, &root)?;
     reg.save()?;
     Ok((name.trim().to_string(), ws, copied))
+}
+
+/// Forgets a project. Its files stay where they are.
+pub fn forget_project(home: &Path, name: &str) -> Result<Entry> {
+    let _guard = files::lock();
+    let mut reg = Registry::load(home)?;
+    let entry = reg.remove(name)?;
+    reg.save()?;
+    Ok(entry)
 }
 
 impl Registry {
@@ -192,7 +205,7 @@ impl Registry {
             .iter()
             .map(|e| format!("{}\t{}\n", e.name, e.path.display()))
             .collect();
-        fs::write(&self.file, text).with_context(|| format!("cannot write {}", self.file.display()))
+        files::write(&self.file, &text)
     }
 }
 
@@ -335,5 +348,18 @@ mod tests {
         fs::remove_file(ws.root().join(crate::AGENTS_FILE)).unwrap();
         sync(home.path(), &ws).unwrap();
         assert!(ws.root().join(crate::AGENTS_FILE).is_file());
+    }
+
+    #[test]
+    fn projects_added_at_the_same_time_are_all_kept() {
+        let home = tempfile::tempdir().unwrap();
+        template(home.path()).unwrap();
+        std::thread::scope(|s| {
+            for n in 0..8 {
+                let home = home.path();
+                s.spawn(move || drop(init_project(home, &home.join(format!("p{n}")), None).unwrap()));
+            }
+        });
+        assert_eq!(Registry::load(home.path()).unwrap().entries().len(), 8);
     }
 }

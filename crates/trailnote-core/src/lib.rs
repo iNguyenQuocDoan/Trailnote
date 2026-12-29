@@ -6,6 +6,7 @@
 
 pub mod agents;
 pub mod claude;
+mod files;
 pub mod frontmatter;
 pub mod registry;
 pub mod secrets;

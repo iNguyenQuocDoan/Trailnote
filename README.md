@@ -18,11 +18,12 @@ Each project keeps its memory as plain Markdown files in a `.memory/` folder, ne
 - **Tells your agent how to use it.** Trailnote adds a short section to `AGENTS.md` that tells the agent to read the index first, then open only the notes it needs.
 - **Imports your existing notes** from single `.md` files or whole folders, and never overwrites a note. Identical content is reported as a duplicate. A different note under the same name is reported as a conflict, and you can keep both.
 - **Categories and tags** live in the note's own YAML frontmatter, so other Markdown tools can read them too.
-- **Search** finds the notes that contain every word you type, case-insensitive.
+- **Search** finds the notes that contain every word you type, case-insensitive. If none does, the command line and the MCP server show the closest notes and name the missing words.
 - **MCP server** (`trailnote mcp`) lets agents list, search, read and create notes directly. There is no tool to edit or delete, so an agent cannot rewrite old memory through it. A note that looks like it holds a credential (an API key, a GitHub or AWS token, a private key, a password inside a URL) is refused, so it does not end up in a committed file.
 - **Project template**: notes you put in the template are copied into every new project. It starts with ARCHITECTURE, CONVENTIONS, DECISIONS, EDGE_CASES, KNOWN_ISSUES, REQUIREMENTS, STATUS and TESTING skeletons.
 - **One copy of your own rules.** The template's `RULES.md` holds how you like to work. It is never copied into a project; `trailnote connect claude --global` makes every Claude Code session read it.
-- **Says who may change what.** Agents may update `STATUS.md` and `KNOWN_ISSUES.md` by themselves. They must ask before changing any other existing note. This is an instruction to the agent, not a lock on the files.
+- **Asks about changes, not about files.** Within the work you approved, agents keep every note up to date by themselves. They ask only before a change you have not approved to a requirement, business rule, architecture, decision or working rule, or before deleting knowledge kept nowhere else. This is an instruction to the agent, not a lock on the files.
+- **Safe with several agents at once.** Trailnote replaces a file in one step and makes its own processes take turns, so two agents that edit different parts of a note both keep their changes.
 - **Watches the files.** The app refreshes the list and the index when an agent or another editor changes `.memory/`.
 
 ## Why not just CLAUDE.md?
@@ -39,7 +40,7 @@ You can keep using CLAUDE.md. Trailnote covers what it does not:
 
 On Windows, download `trailnote-0.1.1-windows-x64.zip` from the [latest release](https://github.com/iNguyenQuocDoan/Trailnote/releases/latest). It holds `trailnote.exe` (the command and the MCP server) and `trailnote-app.exe` (the desktop app). Put `trailnote.exe` in a folder on your `PATH`.
 
-To build from source you need Rust 1.85 or newer.
+To build from source you need Rust 1.89 or newer.
 
 ```sh
 git clone https://github.com/iNguyenQuocDoan/Trailnote.git
@@ -55,6 +56,7 @@ To build the desktop app you need WebView2 on Windows (it ships with Windows 10 
 ```sh
 cd my-project
 trailnote init                                   # .memory/, INDEX.md and the AGENTS.md section
+trailnote connect claude                         # only for Claude Code: load the index in every session
 trailnote import ~/notes/backend --category api  # bring in existing notes
 trailnote search token expiry
 ```
@@ -128,10 +130,10 @@ Claude Code does not read `AGENTS.md` when the project has a `CLAUDE.md`, and ve
 | `trailnote import PATH... [--category C] [--tag T]... [--keep-both]` | Import `.md` files or folders without overwriting anything |
 | `trailnote list [--category C] [--tag T]` | List notes |
 | `trailnote show NOTE` / `trailnote edit NOTE` | Print a note, or open it in `$VISUAL` or `$EDITOR` |
-| `trailnote search WORD... [--category C]` | Find notes that contain every word |
+| `trailnote search WORD... [--category C]` | Find notes that contain every word, or the closest ones if none does |
 | `trailnote tag NOTE [--category C \| --clear-category] [--add T]... [--remove T]...` | Change a note's category and tags |
 | `trailnote dupes` | List notes with identical content |
-| `trailnote sync` | Rebuild `INDEX.md` and the `AGENTS.md` section after editing files by hand |
+| `trailnote sync [--all]` | Rebuild `INDEX.md` and the `AGENTS.md` section after editing files by hand, or after a git merge conflict in `INDEX.md`. With `--all`, in every registered project, for example after updating Trailnote |
 | `trailnote connect claude [--global]` | Add `@AGENTS.md` and `@.memory/INDEX.md` to the project's `CLAUDE.md`. With `--global`, add the template's `RULES.md` to your own `CLAUDE.md` instead |
 | `trailnote mcp [--root PATH]` | Run the MCP server over stdio |
 | `trailnote workspace list` / `remove N` | List registered projects, or forget one (its files stay where they are) |
@@ -158,7 +160,8 @@ cargo test
 ## Limits
 
 - Every command reads the whole `.memory/` folder. This stays fast up to a few thousand notes.
-- Search matches substrings and does not rank results.
+- Search matches substrings and lists notes by name, not by relevance.
+- Trailnote cannot see a change that another program makes in the instant between reading a file and replacing it.
 - The app is in English and Vietnamese. The CLI, the MCP server and error messages are in English only.
 
 ## Documentation
