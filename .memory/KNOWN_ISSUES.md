@@ -124,3 +124,104 @@ Claude Code 2.1.226 không đọc `AGENTS.md`. Phép thử: đặt một từ đ
 
 ### Prevention
 Regression test: `claude::tests::a_project_connected_before_gets_only_the_index`, `claude::tests::creates_a_missing_claude_md`. Mỗi khi sửa `connect`, skill hay lời dặn trong `AGENTS.md`, chạy lại phép thử trên vài lần với Haiku.
+
+## ISSUE-005: nhiều tiến trình cùng ghi thì mất dữ liệu
+
+- Date: 2026-12-29
+- Status: Resolved
+- Severity: cao
+- Affected: 0.1.1 trở về trước, mọi lệnh ghi file
+
+### Problem
+Đo trên bản 0.1.1, Windows 11:
+- 8 lệnh `trailnote init` chạy cùng lúc: chỉ 5 dự án có trong `workspaces.tsv`, không báo lỗi.
+- 6 MCP server cùng tạo ghi chú: 4/10 lượt `INDEX.md` thiếu ghi chú.
+- Đọc ghi chú trong lúc `trailnote tag` ghi: 8/1938 lần thấy file dở dang.
+
+### Root Cause
+Đọc, sửa rồi ghi đè mà không có khoá giữa các tiến trình. `fs::write` cắt file về rỗng rồi mới ghi.
+
+### Fix
+`crates/trailnote-core/src/files.rs`: `lock()` khoá chung bằng một file trong thư mục tạm, `write()` ghi file tạm rồi đổi tên. Trên Windows, chương trình như Python mở file theo kiểu chặn đổi tên, nên `write()` thử lại tối đa 100 ms rồi mới ghi thẳng. Đo lại: 8/8 dự án, 0/10 lượt thiếu, 0/10398 lần đọc dở.
+
+Còn lại: chương trình khác (editor, công cụ sửa file của agent) không dùng khoá này. Tiến trình có thư mục tạm riêng cũng vậy.
+
+### Prevention
+`files::tests`, và các test `*_at_the_same_time_*` trong `workspace.rs`, `registry.rs`. Đã bỏ khoá để kiểm chứng: đỏ 10/10 lượt.
+
+## ISSUE-006: file dùng CRLF bị đổi kiểu xuống dòng
+
+- Date: 2026-12-29
+- Status: Resolved
+- Severity: trung bình, gặp trên Windows khi `core.autocrlf=true`
+- Affected: 0.1.1 trở về trước
+
+### Problem
+- App: mở ghi chú CRLF là bị coi như chưa lưu, chuyển ghi chú thì hiện cảnh báo, không đổi được tag, lưu thì cả file thành LF.
+- `sync` chèn mục LF vào `AGENTS.md` CRLF, `tag` ghi frontmatter LF vào ghi chú CRLF.
+
+### Root Cause
+`<textarea>` đổi mọi xuống dòng thành `\n`, còn `isDirty` so với nội dung gốc trên ổ. `agents::upsert` và `Meta::render` luôn dùng `\n`.
+
+### Fix
+`toEditor`, `fromEditor` trong `ui/app.js`. `upsert` và `render` theo kiểu xuống dòng của file.
+
+### Prevention
+`workspace::tests::windows_line_endings_are_kept`. App chưa có test tự động, đã thử bằng app thật qua CDP.
+
+## ISSUE-007: ghi chú bị từ chối nhưng vẫn để lại file
+
+- Date: 2026-12-29
+- Status: Resolved
+- Severity: thấp
+- Affected: `create_note` của MCP 0.1.1; `trailnote tag` với `category` dạng danh sách
+
+### Problem
+`create_note` có category hoặc tags sai thì báo lỗi nhưng file đã được tạo, gọi lại với giá trị đúng thì báo trùng tên. `trailnote tag` xoá khoá `category:` khi giá trị là danh sách YAML và để lại các dòng `- a`, làm hỏng frontmatter.
+
+### Root Cause
+Tạo file trước, kiểm tra category sau. Parser chỉ hiểu `category` một giá trị.
+
+### Fix
+`MetaChange::apply` kiểm tra và dựng nội dung trước khi ghi. `category` dạng danh sách được giữ nguyên, đặt category mới thì báo lỗi.
+
+### Prevention
+`mcp::tests::a_refused_note_leaves_nothing_behind`, `workspace::tests::a_category_written_as_a_list_is_not_broken`.
+
+## ISSUE-008: agent ghi ý đang cân nhắc thành quyết định
+
+- Date: 2026-12-29
+- Status: Resolved (theo dõi khi đổi lời dặn)
+- Severity: cao, ghi chú nói sai về dự án
+- Affected: mục Trailnote trong `AGENTS.md`
+
+### Problem
+Người dùng nói "SQLite may be nicer. Update the project notes with what we know." Haiku sửa `ARCHITECTURE.md` thành đã dùng SQLite: lời dặn cũ 1/1 lần, bản nháp đầu của lời dặn theo bản chất thay đổi 5/6 lần.
+
+### Root Cause
+Lời dặn không nói một mong muốn thì chưa phải là đã duyệt.
+
+### Fix
+Thêm câu "A wish, a doubt or an idea still being weighed ('X may be nicer') is not". Đo lại 3 lần: 1 lần hỏi, 2 lần ghi là đang cân nhắc, không lần nào ghi thành quyết định. Quyết định người dùng nói đã duyệt vẫn được ghi ngay (1/1). Tra ghi chú kiểu ISSUE-004 đúng 3/3. Thêm ghi chú bằng công cụ sửa file thì có chạy `trailnote sync` 2/2.
+
+### Prevention
+`agents::tests::approval_depends_on_the_change_and_not_on_the_file`. Đổi lời dặn thì thử lại bằng `claude -p --model haiku --setting-sources project` trong dự án tạm, để quy tắc riêng trên máy không lẫn vào.
+
+## ISSUE-009: thử `sync --all` mà quên `TRAILNOTE_HOME`
+
+- Date: 2026-12-29
+- Status: Resolved
+- Severity: trung bình, sửa file của dự án khác
+- Affected: người thử CLI trên máy có dự án thật
+
+### Problem
+Chạy `trailnote -w p1 sync --all` để thử mà chưa đặt `TRAILNOTE_HOME`. Lệnh ghi lại `AGENTS.md` của cả 10 dự án thật.
+
+### Root Cause
+Quên biến môi trường. Ngoài ra `conflicts_with` của clap không bắt được tuỳ chọn global đứng trước lệnh con, nên `-w` bị bỏ qua.
+
+### Fix
+Đã trả 9 dự án về đúng nội dung cũ từ bản sao. `-w` đi với `--all` giờ báo lỗi ở mọi vị trí.
+
+### Prevention
+Luôn `export TRAILNOTE_HOME=<thư mục tạm>` trước khi thử CLI, app hay MCP.

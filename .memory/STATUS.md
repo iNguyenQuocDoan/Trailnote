@@ -17,7 +17,8 @@ category: tiến độ
 ## Next
 - Việc sẽ làm sau, theo thứ tự ưu tiên:
   1. Bản dựng sẵn cho macOS và Linux. Hiện chỉ có Windows.
-  2. Giai đoạn 2 trong `docs/spec.md`: `status`, `last_verified`, `trailnote check`. Chưa viết code.
+  2. Phát hành 0.1.2 với các thay đổi ngày 2026-12-29 ở dưới. Tag và release phải hỏi chủ repo.
+  3. Giai đoạn 2 trong `docs/spec.md`: `status`, `last_verified`, `trailnote check`. Chưa viết code. Quét 10 dự án thật chưa thấy lỗi nào để `check` bắt.
 
 ## Done
 - Việc đã xong, kèm ngày và link:
@@ -37,3 +38,4 @@ category: tiến độ
 - 2026-12-27: app có tiếng Anh và tiếng Việt (`crates/trailnote-app/ui/i18n.js`), 8 ghi chú mẫu viết bằng tiếng Anh, hướng dẫn tiếng Anh `docs/guide.md`. Đã thử app thật trên Windows ở cả hai ngôn ngữ, hộp thoại của hệ điều hành thì giả lập.
 - 2026-12-29: release v0.1.1 (https://github.com/iNguyenQuocDoan/Trailnote/releases/tag/v0.1.1), tag ở `4a58e73`: zip, `.mcpb`, `SHA256SUMS.txt`. Tải lại từ GitHub, checksum khớp. Đã thử CLI, MCP và app lấy từ chính các gói này trên Windows 11 (tìm, sửa, lưu, từ chối ghi đè file bị sửa bên ngoài, hai ngôn ngữ). Chưa thử hộp thoại chọn thư mục của hệ điều hành.
 - 2026-12-29: thêm ghi chú mẫu `EDGE_CASES.md` (tiếng Anh, commit `524443c`), mẫu gốc thành 9 file, dự án mới nhận 8. Đã thử `trailnote init` với bản build từ `main`. Có sau v0.1.1, chưa nằm trong bản release nào.
+- 2026-12-29: quyền sửa ghi chú xét theo bản chất thay đổi thay cho tên file (`agents.rs`, `RULES.md` mẫu, skill, `docs/spec.md` mục 1.4). MCP có thêm `edit_note`. Tìm kiếm gợi ý ghi chú gần nhất khi không có ghi chú nào đủ từ, dòng khớp nhiều từ nhất lên trước. `trailnote sync --all`. `init` nhắc chạy `connect claude`. Sửa ISSUE-005 tới ISSUE-008. Cần Rust 1.89. Đã thử CLI, MCP và app thật trên Windows 11. Chưa release.
