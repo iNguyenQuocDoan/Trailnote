@@ -5,19 +5,19 @@ category: tiến độ
 
 <!-- Việc đang tới đâu. Sửa thẳng file này mỗi khi trạng thái đổi, không giữ lịch sử ở đây. Luật nghiệp vụ ghi ở REQUIREMENTS.md, lý do ghi ở DECISIONS.md. -->
 
-- Cập nhật lần cuối: 2026-12-27
+- Cập nhật lần cuối: 2026-12-29
 
 ## In Progress
 | Việc | Trạng thái | Đang chờ gì | Bước tiếp theo |
 |------|------------|-------------|----------------|
 | Cài thử `.mcpb` trong Claude Desktop | Đang làm | Chủ repo cài file trong app | Kiểm tra log và gọi tool trong Claude Desktop |
+| Đăng 0.1.1 lên MCP Registry | Đang làm | Chủ repo đăng nhập GitHub cho `mcp-publisher` (token hết hạn) | `mcp-publisher publish` rồi kiểm tra API |
 | Đăng lên awesome-mcp-servers | Tạm dừng | Danh sách chỉ nhận server đã có trang trên Glama; chủ repo thêm repo trên glama.ai | Soạn dòng mục "Knowledge & Memory", chủ repo duyệt rồi mới mở PR |
 
 ## Next
 - Việc sẽ làm sau, theo thứ tự ưu tiên:
-  1. Ra bản mới: app trong v0.1.0 chỉ có tiếng Việt.
-  2. Bản dựng sẵn cho macOS và Linux. Hiện chỉ có Windows.
-  3. Giai đoạn 2 trong `docs/spec.md`: `status`, `last_verified`, `trailnote check`. Chưa viết code.
+  1. Bản dựng sẵn cho macOS và Linux. Hiện chỉ có Windows.
+  2. Giai đoạn 2 trong `docs/spec.md`: `status`, `last_verified`, `trailnote check`. Chưa viết code.
 
 ## Done
 - Việc đã xong, kèm ngày và link:
@@ -35,3 +35,4 @@ category: tiến độ
 - 2026-12-24: README (cả hai bản) có mục "Why not just CLAUDE.md?", so sánh thêm với basic-memory. Chụp lại `docs/images/ghi-chu.png` bằng app thật (tiêu đề Trailnote, dự án mẫu `shop-api` trong `TRAILNOTE_HOME` riêng).
 - 2026-12-24: thử plugin từ marketplace GitHub: cài được, MCP kết nối, skill nạp; agent không chắc tra ghi chú (ISSUE-004). Đã sửa: `connect claude` import thêm `@.memory/INDEX.md`, Haiku đúng 4/4. Đã gỡ plugin và marketplace sau khi thử.
 - 2026-12-27: app có tiếng Anh và tiếng Việt (`crates/trailnote-app/ui/i18n.js`), 8 ghi chú mẫu viết bằng tiếng Anh, hướng dẫn tiếng Anh `docs/guide.md`. Đã thử app thật trên Windows ở cả hai ngôn ngữ, hộp thoại của hệ điều hành thì giả lập.
+- 2026-12-29: release v0.1.1 (https://github.com/iNguyenQuocDoan/Trailnote/releases/tag/v0.1.1), tag ở `4a58e73`: zip, `.mcpb`, `SHA256SUMS.txt`. Tải lại từ GitHub, checksum khớp. Đã thử CLI, MCP và app lấy từ chính các gói này trên Windows 11 (tìm, sửa, lưu, từ chối ghi đè file bị sửa bên ngoài, hai ngôn ngữ). Chưa thử hộp thoại chọn thư mục của hệ điều hành.
