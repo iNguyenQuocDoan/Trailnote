@@ -5,13 +5,12 @@ category: tiến độ
 
 <!-- Việc đang tới đâu. Sửa thẳng file này mỗi khi trạng thái đổi, không giữ lịch sử ở đây. Luật nghiệp vụ ghi ở REQUIREMENTS.md, lý do ghi ở DECISIONS.md. -->
 
-- Cập nhật lần cuối: 2026-12-30
+- Cập nhật lần cuối: 2026-12-31
 
 ## In Progress
 | Việc | Trạng thái | Đang chờ gì | Bước tiếp theo |
 |------|------------|-------------|----------------|
 | Cài thử `.mcpb` trong Claude Desktop | Đang làm | Chủ repo cài file trong app | Kiểm tra log và gọi tool trong Claude Desktop |
-| Đăng 0.1.1 lên MCP Registry | Đang làm | Chủ repo duyệt mã đăng nhập GitHub của `mcp-publisher`. Ngày 2026-12-30 `publish` báo `registry token expired`; API vẫn trả về 0.1.0 | `mcp-publisher login github`, rồi `mcp-publisher publish server.json` ngay sau đó (`server.json` ở 0.1.1 đã đúng, `fileSha256` khớp file trên release), rồi kiểm tra API |
 | Đăng lên awesome-mcp-servers | Tạm dừng | Danh sách chỉ nhận server đã có trang trên Glama; chủ repo thêm repo trên glama.ai | Soạn dòng mục "Knowledge & Memory", chủ repo duyệt rồi mới mở PR |
 
 ## Next
@@ -41,3 +40,4 @@ category: tiến độ
 - 2026-12-29: quyền sửa ghi chú xét theo bản chất thay đổi thay cho tên file (`agents.rs`, `RULES.md` mẫu, skill, `docs/spec.md` mục 1.4). MCP có thêm `edit_note`. Tìm kiếm gợi ý ghi chú gần nhất khi không có ghi chú nào đủ từ, dòng khớp nhiều từ nhất lên trước. `trailnote sync --all`. `init` nhắc chạy `connect claude`. Sửa ISSUE-005 tới ISSUE-008. Cần Rust 1.89. Đã thử CLI, MCP và app thật trên Windows 11. Chưa release.
 - 2026-12-30: thêm dự án mới thì hỏi dùng để viết code, khoá luận hay cả hai (app và `trailnote init`, bỏ qua câu hỏi bằng `--for`). Mẫu thứ hai cho khoá luận ở `template-thesis/`, sửa bằng `-w @thesis`. Dự án đã có ghi chú thêm được bộ còn thiếu bằng nút trong app hoặc `--for`. Đã thử CLI trong console thật và app thật trên Windows 11, hộp thoại của hệ điều hành thì giả lập. Chưa release.
 - 2026-12-30: lệnh `trailnote check` và nút **Kiểm tra ghi chú** trong app (`crates/trailnote-core/src/check.rs`). Tìm kiếm không dấu, ghi chú khớp nhất lên trước (ISSUE-011). Mẫu mới có `INDEX.md` (ISSUE-012). Đã chạy `check` trên 10 dự án thật: ra 3 lỗi, đều thật, ở một dự án. Đã thử app thật trên Windows 11 ở cả hai ngôn ngữ. Chưa release.
+- 2026-12-31: đăng 0.1.1 lên MCP Registry bằng `.github/workflows/publish-mcp.yml` (OIDC, không cần `mcp-publisher login github`). API trả về 0.1.1, `isLatest: true`, `fileSha256` khớp. Bản sau: đưa `.mcpb` lên release, sửa `version`, link và `fileSha256` trong `server.json`, push, rồi `gh workflow run publish-mcp.yml`.
