@@ -175,9 +175,12 @@ input[type=search], input[type=text], select {
 
 .view { padding: 28px 40px; max-width: 760px; }
 .view h1 { margin: 0 0 8px; font: 600 26px/1.25 var(--read); }
-.view p { margin: 0 0 18px; max-width: 62ch; color: var(--muted); }
+.view p { margin: 0 0 18px; max-width: 62ch; color: var(--muted); overflow-wrap: anywhere; }
 .view .field { margin-bottom: 14px; font-size: 13px; }
 .view .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.view .kinds { margin: 0 0 18px; padding: 0; border: 0; }
+.kinds legend { margin-bottom: 10px; padding: 0; font-weight: 600; }
+.kinds .check { margin-bottom: 8px; }
 .check { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
 
 .sources { list-style: none; margin: 0 0 18px; padding: 0; font-size: 13px; }

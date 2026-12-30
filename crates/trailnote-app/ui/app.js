@@ -12,6 +12,7 @@ const dialog = window.__TAURI__.dialog;
 
 const UNCATEGORIZED = { kind: 'none' };
 const TEMPLATE = '@template';
+const THESIS_TEMPLATE = '@thesis';
 
 const state = {
   projects: [],
@@ -113,12 +114,13 @@ function renderProjects() {
     }, h('span', {}, p.name), !p.exists && h('span', { class: 'count' }, T.folderMissing)),
   )));
   $('open-template').setAttribute('aria-current', String(state.project === TEMPLATE));
+  $('open-thesis').setAttribute('aria-current', String(state.project === THESIS_TEMPLATE));
 }
 
 async function openProject(name, force = false) {
   if (!force && name === state.project) return;
   if (!(await confirmLeave())) return;
-  const isTemplate = name === TEMPLATE;
+  const isTemplate = name === TEMPLATE || name === THESIS_TEMPLATE;
   state.project = name;
   state.filter = null;
   state.query = '';
@@ -127,9 +129,10 @@ async function openProject(name, force = false) {
   if (!isTemplate) localStorage.setItem('project', name);
   $('search').value = '';
   for (const id of ['search', 'new-note', 'import-files', 'import-folder', 'find-dupes']) $(id).disabled = false;
-  const path = isTemplate ? await call('template_path') : state.projects.find((p) => p.name === name)?.path;
+  const path = isTemplate ? await call('template_path', { template: name }) : state.projects.find((p) => p.name === name)?.path;
   $('project-path').textContent = path ?? '';
   $('sync').hidden = isTemplate;
+  $('add-notes').hidden = isTemplate;
   $('connect-claude').hidden = isTemplate;
   $('forget').hidden = isTemplate;
   $('project-info').hidden = false;
@@ -173,9 +176,47 @@ function showNoProject() {
 async function addProject() {
   const folder = await dialog.open({ directory: true, title: T.chooseProjectTitle });
   if (!folder) return;
-  const { name, copied } = await call('add_project', { path: folder });
+  if (await call('is_new_project', { path: folder })) {
+    await showKindForm(folder, true);
+    return;
+  }
+  const { name, copied } = await call('add_project', { path: folder, kind: null });
   await loadProjects(name);
   say(T.projectAdded(name, copied), 'ok');
+}
+
+// Asks what a project is for, then adds it with the notes for that, or adds the
+// missing ones to the open project.
+async function showKindForm(path, isNew) {
+  if (!(await confirmLeave())) return;
+  state.note = null;
+  if (state.project) renderNotes();
+  const kind = (value, text) => h('label', { class: 'check' },
+    h('input', { type: 'radio', name: 'kind', value, required: true }), text);
+  $('pane').replaceChildren(h('form', {
+    class: 'view',
+    onsubmit: async (e) => {
+      e.preventDefault();
+      const chosen = new FormData(e.target).get('kind');
+      const { name, copied } = await call('add_project', { path, kind: chosen });
+      await loadProjects(name);
+      say(isNew ? T.projectAdded(name, copied) : T.notesAdded(copied), 'ok');
+    },
+  },
+    h('h1', {}, isNew ? T.addProjectTitle : T.addNotesTitle),
+    h('p', {}, isNew ? path : T.addNotesText),
+    h('fieldset', { class: 'kinds' },
+      h('legend', {}, T.kindQuestion),
+      kind('code', T.kindCode),
+      kind('thesis', T.kindThesis),
+      kind('both', T.kindBoth),
+    ),
+    h('div', { class: 'row' },
+      h('button', { class: 'primary', type: 'submit' }, isNew ? T.addProjectButton : T.addNotesButton),
+      h('button', { type: 'button', onclick: () => (state.project ? showHome() : showNoProject()) }, T.cancel),
+    ),
+  ));
+  $('pane').querySelector('input').focus();
 }
 
 async function forgetProject() {
@@ -385,15 +426,16 @@ function showHome() {
   state.note = null;
   renderNotes();
   const empty = state.notes.length === 0;
-  if (state.project === TEMPLATE) {
+  const thesis = state.project === THESIS_TEMPLATE;
+  if (thesis || state.project === TEMPLATE) {
     $('pane').replaceChildren(h('div', { class: 'view' },
-      h('h1', {}, T.template),
-      h('p', {}, T.templateText),
-      h('p', {}, T.rulesText),
+      h('h1', {}, thesis ? T.thesisTemplate : T.template),
+      h('p', {}, thesis ? T.thesisTemplateText : T.templateText),
+      !thesis && h('p', {}, T.rulesText),
       h('div', { class: 'row' },
         h('button', { onclick: showNewNote }, T.newNote),
         h('button', { onclick: () => pickImport(false) }, T.importFiles),
-        h('button', { onclick: () => connectClaude('connect_claude_rules') }, T.connectRules),
+        !thesis && h('button', { onclick: () => connectClaude('connect_claude_rules') }, T.connectRules),
       ),
     ));
     return;
@@ -557,11 +599,13 @@ $('add-project').addEventListener('click', addProject);
 $('forget').addEventListener('click', forgetProject);
 $('sync').addEventListener('click', syncProject);
 $('connect-claude').addEventListener('click', () => connectClaude('connect_claude', { project: state.project }));
+$('add-notes').addEventListener('click', () => showKindForm($('project-path').textContent, false));
 $('new-note').addEventListener('click', showNewNote);
 $('import-files').addEventListener('click', () => pickImport(false));
 $('import-folder').addEventListener('click', () => pickImport(true));
 $('find-dupes').addEventListener('click', showDuplicates);
 $('open-template').addEventListener('click', () => openProject(TEMPLATE));
+$('open-thesis').addEventListener('click', () => openProject(THESIS_TEMPLATE));
 window.__TAURI__.event.listen('memory-changed', onMemoryChanged);
 
 loadProjects();

@@ -20,7 +20,7 @@ Each project keeps its memory as plain Markdown files in a `.memory/` folder, ne
 - **Categories and tags** live in the note's own YAML frontmatter, so other Markdown tools can read them too.
 - **Search** finds the notes that contain every word you type, case-insensitive. If none does, the command line and the MCP server show the closest notes and name the missing words.
 - **MCP server** (`trailnote mcp`) lets agents list, search, read and create notes directly. There is no tool to edit or delete, so an agent cannot rewrite old memory through it. A note that looks like it holds a credential (an API key, a GitHub or AWS token, a private key, a password inside a URL) is refused, so it does not end up in a committed file.
-- **Project template**: notes you put in the template are copied into every new project. It starts with ARCHITECTURE, CONVENTIONS, DECISIONS, EDGE_CASES, KNOWN_ISSUES, REQUIREMENTS, STATUS and TESTING skeletons.
+- **Templates for code and for theses.** A new project is asked what it is for, and gets the notes for that. Code starts with ARCHITECTURE, CONVENTIONS, DECISIONS, EDGE_CASES, KNOWN_ISSUES, REQUIREMENTS, STATUS and TESTING skeletons. A thesis or report starts with THESIS, SOURCES, WRITING, FEEDBACK and STATUS. You can edit both templates.
 - **One copy of your own rules.** The template's `RULES.md` holds how you like to work. It is never copied into a project; `trailnote connect claude --global` makes every Claude Code session read it.
 - **Asks about changes, not about files.** Within the work you approved, agents keep every note up to date by themselves. They ask only before a change you have not approved to a requirement, business rule, architecture, decision or working rule, or before deleting knowledge kept nowhere else. This is an instruction to the agent, not a lock on the files.
 - **Safe with several agents at once.** Trailnote replaces a file in one step and makes its own processes take turns, so two agents that edit different parts of a note both keep their changes.
@@ -55,7 +55,7 @@ To build the desktop app you need WebView2 on Windows (it ships with Windows 10 
 
 ```sh
 cd my-project
-trailnote init                                   # .memory/, INDEX.md and the AGENTS.md section
+trailnote init                                   # asks: code, thesis or both; then sets up .memory/
 trailnote connect claude                         # only for Claude Code: load the index in every session
 trailnote import ~/notes/backend --category api  # bring in existing notes
 trailnote search token expiry
@@ -126,7 +126,7 @@ Claude Code does not read `AGENTS.md` when the project has a `CLAUDE.md`, and ve
 
 | Command | What it does |
 |---------|--------------|
-| `trailnote init [PATH] [--name N]` | Set up `.memory/`, the index and the `AGENTS.md` section, register the project, and copy in the template for a new project |
+| `trailnote init [PATH] [--name N] [--for code\|thesis\|both]` | Set up `.memory/`, the index and the `AGENTS.md` section, register the project, and copy in the starter notes for a new project. Without `--for` it asks what the project is for; in a script it takes `code`. On a project that already has notes, `--for` adds only the missing ones |
 | `trailnote import PATH... [--category C] [--tag T]... [--keep-both]` | Import `.md` files or folders without overwriting anything |
 | `trailnote list [--category C] [--tag T]` | List notes |
 | `trailnote show NOTE` / `trailnote edit NOTE` | Print a note, or open it in `$VISUAL` or `$EDITOR` |
@@ -138,7 +138,7 @@ Claude Code does not read `AGENTS.md` when the project has a `CLAUDE.md`, and ve
 | `trailnote mcp [--root PATH]` | Run the MCP server over stdio |
 | `trailnote workspace list` / `remove N` | List registered projects, or forget one (its files stay where they are) |
 
-Use `-w NAME` to work on a registered project from anywhere, or `-w @template` to edit the template.
+Use `-w NAME` to work on a registered project from anywhere, or `-w @template` and `-w @thesis` to edit the templates for code and for theses.
 
 ## How it is built
 

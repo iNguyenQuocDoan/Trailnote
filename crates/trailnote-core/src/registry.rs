@@ -47,8 +47,31 @@ fn home_in(base: &Path) -> PathBuf {
     if !home.exists() && old.is_dir() { old } else { home }
 }
 
-/// Workspace name that opens the shared template instead of a project.
+/// Workspace name that opens the template for code instead of a project. It also holds the user's rules.
 pub const TEMPLATE: &str = "@template";
+/// Workspace name that opens the template for theses and reports.
+pub const THESIS_TEMPLATE: &str = "@thesis";
+
+/// What a project is for. It decides which templates the project gets.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Kind {
+    Code,
+    Thesis,
+    Both,
+}
+
+impl std::str::FromStr for Kind {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        Ok(match s {
+            "code" => Self::Code,
+            "thesis" => Self::Thesis,
+            "both" => Self::Both,
+            _ => bail!("unknown kind {s:?}; use code, thesis or both"),
+        })
+    }
+}
 
 /// The user's own working rules, for every project. The template holds the only
 /// copy, so a change there never leaves an old version behind in a project.
@@ -67,14 +90,31 @@ const STARTER_NOTES: &[(&str, &str)] = &[
     ("TESTING.md", include_str!("../templates/TESTING.md")),
 ];
 
-/// The shared template: its notes, except [`RULES_FILE`], are copied into every new project.
+/// Notes put in the thesis template the first time it is used.
+const THESIS_NOTES: &[(&str, &str)] = &[
+    ("FEEDBACK.md", include_str!("../templates/FEEDBACK.md")),
+    ("SOURCES.md", include_str!("../templates/SOURCES.md")),
+    ("STATUS.md", include_str!("../templates/STATUS.md")),
+    ("THESIS.md", include_str!("../templates/THESIS.md")),
+    ("WRITING.md", include_str!("../templates/WRITING.md")),
+];
+
+/// The template for code: its notes, except [`RULES_FILE`], are copied into new code projects.
 /// Created with starter notes the first time it is opened.
 pub fn template(home: &Path) -> Result<Workspace> {
-    let root = template_root(home)?;
+    open_template(template_root(home)?, STARTER_NOTES)
+}
+
+/// The template for theses and reports, created the same way.
+fn thesis_template(home: &Path) -> Result<Workspace> {
+    open_template(thesis_root(home)?, THESIS_NOTES)
+}
+
+fn open_template(root: PathBuf, notes: &[(&str, &str)]) -> Result<Workspace> {
     let mem = root.join(MEMORY_DIR);
     if !mem.exists() {
         fs::create_dir_all(&mem).with_context(|| format!("cannot create {}", mem.display()))?;
-        for (name, text) in STARTER_NOTES {
+        for (name, text) in notes {
             fs::write(mem.join(name), text)?;
         }
     }
@@ -85,12 +125,16 @@ fn template_root(home: &Path) -> Result<PathBuf> {
     Ok(std::path::absolute(home)?.join("template"))
 }
 
+fn thesis_root(home: &Path) -> Result<PathBuf> {
+    Ok(std::path::absolute(home)?.join("template-thesis"))
+}
+
 pub fn is_template(home: &Path, ws: &Workspace) -> Result<bool> {
-    Ok(ws.root() == template_root(home)?)
+    Ok(ws.root() == template_root(home)? || ws.root() == thesis_root(home)?)
 }
 
 /// Rewrites the files trailnote generates for `ws`: those that changed, as for
-/// [`Workspace::sync`]. The template is not a project that agents work in, so it gets an
+/// [`Workspace::sync`]. A template is not a project that agents work in, so it gets an
 /// index but no AGENTS.md.
 pub fn sync(home: &Path, ws: &Workspace) -> Result<Vec<String>> {
     if !is_template(home, ws)? {
@@ -99,10 +143,13 @@ pub fn sync(home: &Path, ws: &Workspace) -> Result<Vec<String>> {
     Ok(if ws.write_index()? { vec![format!("{MEMORY_DIR}/{INDEX_FILE}")] } else { Vec::new() })
 }
 
-/// Opens a registered project by name, or the template for [`TEMPLATE`].
+/// Opens a registered project by name, or a template for [`TEMPLATE`] and [`THESIS_TEMPLATE`].
 pub fn open_workspace(home: &Path, name: &str) -> Result<Workspace> {
     if name == TEMPLATE {
         return template(home);
+    }
+    if name == THESIS_TEMPLATE {
+        return thesis_template(home);
     }
     let reg = Registry::load(home)?;
     let path = reg.find(name).with_context(|| format!("no workspace named {name:?}"))?;
@@ -110,10 +157,16 @@ pub fn open_workspace(home: &Path, name: &str) -> Result<Workspace> {
 }
 
 /// Sets up `.memory/` in `root` and registers it under `name`, or under the
-/// name it already has, or under the folder name. A project without
-/// `.memory/` yet also gets the template's notes.
+/// name it already has, or under the folder name. It gets the template notes for `kind`
+/// that it does not have yet. Without a `kind`, a project that has no `.memory/` yet
+/// counts as code, and any other project gets no notes.
 /// Returns the name used and how many template notes were copied.
-pub fn init_project(home: &Path, root: &Path, name: Option<String>) -> Result<(String, Workspace, usize)> {
+pub fn init_project(
+    home: &Path,
+    root: &Path,
+    name: Option<String>,
+    kind: Option<Kind>,
+) -> Result<(String, Workspace, usize)> {
     let root = std::path::absolute(root)?;
     let mut reg = Registry::load(home)?;
     let name = name
@@ -121,9 +174,15 @@ pub fn init_project(home: &Path, root: &Path, name: Option<String>) -> Result<(S
         .or_else(|| root.file_name().map(|n| n.to_string_lossy().into_owned()))
         .context("cannot pick a workspace name; pass one")?;
     reg.add(&name, &root)?;
-    let fresh = !root.join(MEMORY_DIR).exists();
+    let kind = kind.or_else(|| (!root.join(MEMORY_DIR).exists()).then_some(Kind::Code));
     let ws = Workspace::init(&root)?;
-    let copied = if fresh { ws.copy_notes_from(&template(home)?, RULES_FILE)? } else { 0 };
+    let mut copied = 0;
+    if matches!(kind, Some(Kind::Code | Kind::Both)) {
+        copied += ws.copy_notes_from(&template(home)?, RULES_FILE)?;
+    }
+    if matches!(kind, Some(Kind::Thesis | Kind::Both)) {
+        copied += ws.copy_notes_from(&thesis_template(home)?, RULES_FILE)?;
+    }
     // Read again: another project may have been added while this one was set up.
     let _guard = files::lock();
     let mut reg = Registry::load(home)?;
@@ -225,7 +284,7 @@ mod tests {
 
     #[test]
     fn starter_notes_are_well_formed() {
-        for (name, text) in STARTER_NOTES {
+        for (name, text) in STARTER_NOTES.iter().chain(THESIS_NOTES) {
             let (meta, body) = crate::frontmatter::parse(text);
             assert!(meta.category.is_some(), "{name} has no category");
             assert!(body.trim_start().starts_with("# "), "{name} does not start with a heading");
@@ -261,11 +320,11 @@ mod tests {
     fn init_project_keeps_the_registered_name() {
         let home = tempfile::tempdir().unwrap();
         let root = home.path().join("my-app");
-        let (name, ws, _) = init_project(home.path(), &root, None).unwrap();
+        let (name, ws, _) = init_project(home.path(), &root, None, None).unwrap();
         assert_eq!(name, "my-app");
         assert!(ws.memory_dir().is_dir());
-        init_project(home.path(), &root, Some("renamed".into())).unwrap_err();
-        let (again, _, _) = init_project(home.path(), &root, None).unwrap();
+        init_project(home.path(), &root, Some("renamed".into()), None).unwrap_err();
+        let (again, _, _) = init_project(home.path(), &root, None, None).unwrap();
         assert_eq!(again, "my-app");
     }
 
@@ -276,7 +335,7 @@ mod tests {
         assert_eq!(template.docs().unwrap().len(), STARTER_NOTES.len());
         template.create("chung/quy-tac", "# Quy tắc chung\n").unwrap();
 
-        let (_, ws, copied) = init_project(home.path(), &home.path().join("new"), None).unwrap();
+        let (_, ws, copied) = init_project(home.path(), &home.path().join("new"), None, None).unwrap();
         // Every starter note except RULES.md, plus the one added above.
         assert_eq!(copied, STARTER_NOTES.len());
         assert_eq!(ws.read("chung/quy-tac").unwrap(), "# Quy tắc chung\n");
@@ -286,7 +345,7 @@ mod tests {
         let old = home.path().join("old");
         fs::create_dir_all(old.join(MEMORY_DIR)).unwrap();
         fs::write(old.join(MEMORY_DIR).join("quy-uoc.md"), "mine").unwrap();
-        let (_, ws, copied) = init_project(home.path(), &old, None).unwrap();
+        let (_, ws, copied) = init_project(home.path(), &old, None, None).unwrap();
         assert_eq!(copied, 0);
         assert_eq!(ws.read("quy-uoc").unwrap(), "mine");
         assert_eq!(ws.docs().unwrap().len(), 1);
@@ -295,7 +354,7 @@ mod tests {
     #[test]
     fn a_new_project_gets_the_core_notes_but_not_the_users_rules() {
         let home = tempfile::tempdir().unwrap();
-        let (_, ws, _) = init_project(home.path(), &home.path().join("new"), None).unwrap();
+        let (_, ws, _) = init_project(home.path(), &home.path().join("new"), None, None).unwrap();
         let ids: Vec<_> = ws.docs().unwrap().into_iter().map(|d| d.id).collect();
         assert_eq!(
             ids,
@@ -320,7 +379,7 @@ mod tests {
         fs::create_dir_all(&mem).unwrap();
         fs::write(mem.join("quy-uoc.md"), "mine\r\n").unwrap();
 
-        init_project(home.path(), &home.path().join("new"), None).unwrap();
+        init_project(home.path(), &home.path().join("new"), None, None).unwrap();
 
         assert_eq!(fs::read_dir(&mem).unwrap().count(), 1);
         assert_eq!(fs::read_to_string(mem.join("quy-uoc.md")).unwrap(), "mine\r\n");
@@ -332,7 +391,7 @@ mod tests {
         let old = home.path().join("old");
         fs::create_dir_all(old.join(MEMORY_DIR)).unwrap();
         fs::write(old.join(MEMORY_DIR).join(RULES_FILE), "team rules").unwrap();
-        let (_, ws, _) = init_project(home.path(), &old, None).unwrap();
+        let (_, ws, _) = init_project(home.path(), &old, None, None).unwrap();
         assert_eq!(ws.read(RULES_FILE).unwrap(), "team rules");
     }
 
@@ -344,7 +403,7 @@ mod tests {
         assert!(ws.memory_dir().join(crate::INDEX_FILE).is_file());
         assert!(!ws.root().join(crate::AGENTS_FILE).exists());
 
-        let (_, ws, _) = init_project(home.path(), &home.path().join("app"), None).unwrap();
+        let (_, ws, _) = init_project(home.path(), &home.path().join("app"), None, None).unwrap();
         fs::remove_file(ws.root().join(crate::AGENTS_FILE)).unwrap();
         sync(home.path(), &ws).unwrap();
         assert!(ws.root().join(crate::AGENTS_FILE).is_file());
@@ -357,9 +416,60 @@ mod tests {
         std::thread::scope(|s| {
             for n in 0..8 {
                 let home = home.path();
-                s.spawn(move || drop(init_project(home, &home.join(format!("p{n}")), None).unwrap()));
+                s.spawn(move || drop(init_project(home, &home.join(format!("p{n}")), None, None).unwrap()));
             }
         });
         assert_eq!(Registry::load(home.path()).unwrap().entries().len(), 8);
+    }
+
+    fn ids(ws: &Workspace) -> Vec<String> {
+        ws.docs().unwrap().into_iter().map(|d| d.id).collect()
+    }
+
+    #[test]
+    fn a_thesis_gets_the_thesis_notes_only() {
+        let home = tempfile::tempdir().unwrap();
+        let (_, ws, copied) = init_project(home.path(), &home.path().join("kl"), None, Some(Kind::Thesis)).unwrap();
+        assert_eq!(ids(&ws), ["FEEDBACK.md", "SOURCES.md", "STATUS.md", "THESIS.md", "WRITING.md"]);
+        assert_eq!(copied, 5);
+    }
+
+    #[test]
+    fn both_gets_every_note_once() {
+        let home = tempfile::tempdir().unwrap();
+        let (_, ws, copied) = init_project(home.path(), &home.path().join("kl"), None, Some(Kind::Both)).unwrap();
+        // STATUS.md is in both templates, RULES.md is never copied.
+        assert_eq!(copied, STARTER_NOTES.len() - 1 + THESIS_NOTES.len() - 1);
+        assert_eq!(ids(&ws).len(), copied);
+    }
+
+    #[test]
+    fn a_kind_adds_only_the_missing_notes_to_an_existing_project() {
+        let home = tempfile::tempdir().unwrap();
+        let root = home.path().join("app");
+        let (_, ws, _) = init_project(home.path(), &root, None, Some(Kind::Code)).unwrap();
+        fs::write(ws.path_of("STATUS").unwrap(), "mine").unwrap();
+        ws.create("SOURCES", "my sources").unwrap();
+
+        let (_, ws, copied) = init_project(home.path(), &root, None, Some(Kind::Thesis)).unwrap();
+        assert_eq!(copied, 3);
+        assert_eq!(ws.read("STATUS").unwrap(), "mine");
+        assert_eq!(ws.read("SOURCES").unwrap(), "my sources");
+        let (_, _, copied) = init_project(home.path(), &root, None, Some(Kind::Thesis)).unwrap();
+        assert_eq!(copied, 0);
+    }
+
+    #[test]
+    fn the_thesis_template_can_be_edited_and_is_not_a_project() {
+        let home = tempfile::tempdir().unwrap();
+        let ws = open_workspace(home.path(), THESIS_TEMPLATE).unwrap();
+        ws.create("SURVEY", "# Survey\n").unwrap();
+        sync(home.path(), &ws).unwrap();
+        assert!(!ws.root().join(crate::AGENTS_FILE).exists());
+        // The template for code is not touched by any of this.
+        assert!(!home.path().join("template").exists());
+
+        let (_, ws, _) = init_project(home.path(), &home.path().join("kl"), None, Some(Kind::Thesis)).unwrap();
+        assert_eq!(ws.read("SURVEY").unwrap(), "# Survey\n");
     }
 }

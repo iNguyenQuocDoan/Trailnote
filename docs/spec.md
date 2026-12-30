@@ -23,7 +23,6 @@ Trailnote giữ ghi chú dài hạn cho AI agent dưới dạng file Markdown tr
 ## Không làm
 
 - Tự phát hiện hướng dẫn mâu thuẫn nhau về ý nghĩa. Việc này cần AI hoặc người đọc.
-- Mỗi loại dự án một bộ mẫu riêng.
 - Số phiên bản cho từng ghi chú. Git đã lưu lịch sử.
 - Tài khoản, đồng bộ đám mây, tự cập nhật app.
 
@@ -43,6 +42,21 @@ Lõi, chép vào mọi dự án mới:
 | `STATUS.md` | Việc đang làm, việc sắp làm, lộ trình |
 
 Module tuỳ chọn, có từ giai đoạn 3: `API.md`, `DATA.md`, `SECURITY.md`, `DEPLOYMENT.md`.
+
+Khoá luận, báo cáo dài có bộ riêng, thêm ngày 2026-12-30 theo yêu cầu của chủ repo:
+
+| File | Nội dung |
+|---|---|
+| `THESIS.md` | Đề tài, câu hỏi nghiên cứu, phương pháp, dàn ý, mốc nộp |
+| `SOURCES.md` | Nguồn tham khảo, nguồn của số liệu, chỗ thiếu nguồn |
+| `WRITING.md` | Thể thức, trích dẫn, thuật ngữ, quy định về AI |
+| `FEEDBACK.md` | Góp ý và cách xử lý, câu hỏi bảo vệ |
+| `STATUS.md` | Như bộ lõi |
+
+- Dự án chưa có `.memory/` thì app và CLI hỏi dùng để làm gì: code, khoá luận hoặc cả hai. Hỏi theo từng dự án, không hỏi một lần lúc cài, vì mỗi dự án một khác.
+- CLI: `init --for code|thesis|both` thì không hỏi. Không có terminal thì lấy `code` như trước và in cách thêm bộ kia.
+- Dự án đã có ghi chú: không hỏi, không thêm gì. `--for` hoặc nút **Thêm ghi chú mẫu…** chỉ thêm file còn thiếu.
+- Mẫu khoá luận nằm ở `template-thesis/`, sửa bằng `-w @thesis`. Mẫu có sẵn ở `template/` không đổi.
 
 `RULES.md` là quy tắc làm việc chung của người dùng. File này không thuộc dự án nào và không được chép vào dự án.
 

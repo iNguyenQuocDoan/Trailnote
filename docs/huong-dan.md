@@ -29,20 +29,22 @@ App có tiếng Anh và tiếng Việt. App mở bằng ngôn ngữ của máy, 
 
 ## Thêm dự án
 
-Bấm **Thêm dự án…** ở cột trái rồi chọn thư mục gốc của dự án. Trailnote sẽ:
+Bấm **Thêm dự án…** ở cột trái rồi chọn thư mục gốc của dự án. Nếu dự án chưa có thư mục `.memory/`, Trailnote hỏi dự án dùng để làm gì: viết code, viết khoá luận hay báo cáo, hoặc cả hai. Sau đó Trailnote sẽ:
 
 1. tạo thư mục `.memory/` và file `.memory/INDEX.md`;
-2. chép các ghi chú trong **Mẫu cho dự án mới**, trừ `RULES.md`, vào `.memory/`, nếu dự án chưa có thư mục này;
+2. chép các ghi chú hợp với câu trả lời vào `.memory/`, nếu dự án chưa có thư mục này;
 3. thêm mục hướng dẫn agent vào `AGENTS.md`, hoặc tạo `AGENTS.md` nếu chưa có;
 4. ghi nhớ dự án vào danh sách để lần sau mở app là thấy.
 
 Thêm lại một dự án đã có không làm mất gì. Trailnote chỉ làm mới mục lục và mục trong `AGENTS.md`, không chép mẫu vào nữa.
 
+Muốn thêm ghi chú cho việc khác về sau, ví dụ dự án code nay bắt đầu viết khoá luận, thì mở dự án rồi bấm **Thêm ghi chú mẫu…**. Chỉ ghi chú còn thiếu được thêm, ghi chú đang có giữ nguyên.
+
 ## Mẫu cho dự án mới
 
-Nếu dự án nào của bạn cũng cần những ghi chú giống nhau (quy ước code, kiến trúc, các quyết định, lỗi đã gặp), hãy đặt chúng vào mẫu. Bấm **Mẫu cho dự án mới** ở cột trái: mẫu mở ra như một dự án, sửa, thêm, xoá ghi chú như bình thường.
+Nếu dự án nào của bạn cũng cần những ghi chú giống nhau (quy ước code, kiến trúc, các quyết định, lỗi đã gặp), hãy đặt chúng vào mẫu. Cột trái có hai mẫu: **Mẫu cho code** và **Mẫu cho khoá luận**. Bấm vào thì mẫu mở ra như một dự án, sửa, thêm, xoá ghi chú như bình thường.
 
-Lần đầu mở, mẫu có sẵn 9 file, chia theo người viết:
+Lần đầu mở, mẫu cho code có sẵn 9 file, chia theo người viết:
 
 | Ghi chú | Ai viết | Nội dung |
 |---|---|---|
@@ -56,11 +58,23 @@ Lần đầu mở, mẫu có sẵn 9 file, chia theo người viết:
 | `STATUS.md` | Agent, dev | Việc đang làm, sắp làm, đã xong |
 | `RULES.md` | Bạn | Quy tắc làm việc của bạn cho mọi dự án |
 
+Mẫu cho khoá luận có 5 file:
+
+| Ghi chú | Nội dung |
+|---|---|
+| `THESIS.md` | Đề tài, câu hỏi nghiên cứu, phương pháp, dàn ý, các mốc nộp |
+| `SOURCES.md` | Nguồn tham khảo và ý mà mỗi nguồn chứng minh, số liệu của bạn lấy từ đâu, chỗ còn thiếu nguồn |
+| `WRITING.md` | Thể thức trường yêu cầu, kiểu trích dẫn, thuật ngữ, quy định của trường về dùng AI |
+| `FEEDBACK.md` | Góp ý của giảng viên hướng dẫn và phản biện, đã xử lý thế nào; câu hỏi khi bảo vệ |
+| `STATUS.md` | Việc đang làm, sắp làm, đã xong |
+
+Dự án làm cả hai thì nhận ghi chú của cả hai mẫu. `STATUS.md` có ở cả hai, nên lấy bản của mẫu cho code.
+
 Khung mẫu cho từng mục (ADR, user story, lỗi) nằm trong `<!-- -->` để agent không tưởng là dữ liệu thật. Không cần ghi chú nào thì xoá đi.
 
-`RULES.md` không được chép vào dự án. Mẫu giữ bản duy nhất, nên sửa một chỗ là đủ. Bấm **Kết nối RULES.md với Claude Code** trong phần mẫu để mọi phiên Claude Code đọc file này. File chỉ có trên máy bạn, nên luật mà cả nhóm phải theo thì ghi ở `CONVENTIONS.md`.
+`RULES.md` không được chép vào dự án. Mẫu cho code giữ bản duy nhất, nên sửa một chỗ là đủ. Bấm **Kết nối RULES.md với Claude Code** trong phần mẫu để mọi phiên Claude Code đọc file này. File chỉ có trên máy bạn, nên luật mà cả nhóm phải theo thì ghi ở `CONVENTIONS.md`.
 
-Mẫu chỉ được chép vào dự án **mới**, tức dự án chưa có `.memory/`. Sửa mẫu không làm thay đổi các dự án đã thêm trước đó.
+Mẫu chỉ được chép vào dự án **mới**, tức dự án chưa có `.memory/`, hoặc khi bạn bấm **Thêm ghi chú mẫu…**. Sửa mẫu không làm thay đổi các dự án đã thêm trước đó.
 
 ## Nhập ghi chú có sẵn
 
@@ -158,6 +172,7 @@ Mọi việc trong app đều làm được bằng lệnh `trailnote`, tiện ch
 
 ```sh
 trailnote init                          # thêm dự án ở thư mục hiện tại
+trailnote init --for thesis             # như trên, không hỏi
 trailnote import ~/notes --category api # nhập thư mục
 trailnote search token hết hạn          # tìm kiếm
 trailnote tag luong-dang-nhap --add security

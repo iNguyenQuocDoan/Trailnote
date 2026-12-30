@@ -1,8 +1,9 @@
+use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use trailnote_core::claude;
-use trailnote_core::registry::{self, Registry};
+use trailnote_core::registry::{self, Kind, Registry};
 use trailnote_core::{Doc, ImportOptions, ImportOutcome, MEMORY_DIR, MetaChange, Workspace};
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
@@ -13,8 +14,8 @@ mod mcp;
 #[derive(Parser)]
 #[command(name = "trailnote", version)]
 struct Cli {
-    /// Workspace name from `trailnote workspace list`, or @template for the notes
-    /// new projects start with (default: the project around the current folder)
+    /// Workspace name from `trailnote workspace list`, or @template and @thesis for
+    /// the notes new projects start with (default: the project around the current folder)
     #[arg(short, long, global = true)]
     workspace: Option<String>,
     #[command(subcommand)]
@@ -30,6 +31,10 @@ enum Cmd {
         /// Workspace name (default: folder name)
         #[arg(long)]
         name: Option<String>,
+        /// What the project is for: code, thesis (or any long report) or both. Adds the notes
+        /// for it that the project does not have yet (default: ask when .memory/ is new)
+        #[arg(long = "for", value_name = "KIND")]
+        kind: Option<Kind>,
     },
     /// List or forget registered workspaces
     Workspace {
@@ -122,7 +127,7 @@ enum WorkspaceCmd {
 fn main() -> Result<()> {
     let cli = Cli::parse();
     match cli.cmd {
-        Cmd::Init { path, name } => init(path, name),
+        Cmd::Init { path, name, kind } => init(path, name, kind),
         Cmd::Workspace { cmd } => workspace(cmd),
         Cmd::Mcp { root } => mcp::serve(root.map_or_else(std::env::current_dir, Ok)?),
         Cmd::Connect { cmd: ConnectCmd::Claude { global } } => connect_claude(global, cli.workspace.as_deref()),
@@ -149,20 +154,48 @@ fn open(name: Option<&str>) -> Result<Workspace> {
     }
 }
 
-fn init(path: Option<PathBuf>, name: Option<String>) -> Result<()> {
+fn init(path: Option<PathBuf>, name: Option<String>, kind: Option<Kind>) -> Result<()> {
     let root = match path {
         Some(p) => p,
         None => std::env::current_dir()?,
     };
-    let (name, ws, copied) = registry::init_project(&home()?, &root, name)?;
+    let new = !root.join(MEMORY_DIR).exists();
+    // A script or an agent cannot answer, so it gets the default and a hint.
+    let kind = match kind {
+        None if new && std::io::stdin().is_terminal() && std::io::stdout().is_terminal() => {
+            Some(ask_kind(&mut std::io::stdin().lock())?)
+        }
+        kind => kind,
+    };
+    let (name, ws, copied) = registry::init_project(&home()?, &root, name, kind)?;
     println!("workspace {name:?} ready at {}", ws.memory_dir().display());
     if copied > 0 {
-        println!("added {copied} notes from the template (edit it with `trailnote -w @template ...`)");
+        println!("added {copied} starter notes (edit them for new projects with `trailnote -w @template ...` or `-w @thesis`)");
+    }
+    if new && kind.is_none() {
+        println!("these are the notes for code; to add those for a thesis or report, run `trailnote init --for thesis`");
     }
     if !claude::is_connected(&ws) {
         println!("Claude Code: run `trailnote connect claude` there, or it may never look at the notes");
     }
     Ok(())
+}
+
+fn ask_kind(input: &mut impl BufRead) -> Result<Kind> {
+    loop {
+        print!("What is this project for?\n  1  code\n  2  thesis or report\n  3  both\nType 1, 2 or 3: ");
+        std::io::stdout().flush()?;
+        let mut line = String::new();
+        if input.read_line(&mut line)? == 0 {
+            bail!("no answer; pass --for code, --for thesis or --for both");
+        }
+        match line.trim() {
+            "1" => return Ok(Kind::Code),
+            "2" => return Ok(Kind::Thesis),
+            "3" => return Ok(Kind::Both),
+            _ => {}
+        }
+    }
 }
 
 fn sync_all() -> Result<()> {
@@ -354,4 +387,21 @@ fn open_editor(path: &Path) -> Result<()> {
         bail!("editor exited with {status}");
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_question_is_asked_again_until_it_is_answered() {
+        assert_eq!(ask_kind(&mut "\nyes\n 2 \r\n1\n".as_bytes()).unwrap(), Kind::Thesis);
+        assert!(ask_kind(&mut "maybe\n".as_bytes()).is_err());
+    }
+
+    #[test]
+    fn init_takes_a_known_kind_only() {
+        assert!(Cli::try_parse_from(["trailnote", "init", "--for", "both"]).is_ok());
+        assert!(Cli::try_parse_from(["trailnote", "init", "--for", "novel"]).is_err());
+    }
 }

@@ -64,18 +64,25 @@ struct Added {
     copied: usize,
 }
 
+/// Whether adding this folder would create its `.memory/`, so the window asks what it is for.
 #[tauri::command]
-async fn add_project(path: PathBuf) -> Reply<Added> {
+async fn is_new_project(path: PathBuf) -> bool {
+    !path.join(MEMORY_DIR).exists()
+}
+
+#[tauri::command]
+async fn add_project(path: PathBuf, kind: Option<String>) -> Reply<Added> {
     reply(|| {
-        let (name, _, copied) = registry::init_project(&home()?, &path, None)?;
+        let kind = kind.map(|k| k.parse()).transpose()?;
+        let (name, _, copied) = registry::init_project(&home()?, &path, None, kind)?;
         Ok(Added { name, copied })
     })
 }
 
-/// Folder holding the template, created with starter notes if missing.
+/// Folder holding a template, created with starter notes if missing.
 #[tauri::command]
-async fn template_path() -> Reply<PathBuf> {
-    reply(|| Ok(registry::template(&home()?)?.root().to_path_buf()))
+async fn template_path(template: String) -> Reply<PathBuf> {
+    reply(|| Ok(open(&template)?.root().to_path_buf()))
 }
 
 /// Starts watching a project's notes. On any change made outside the app
@@ -187,6 +194,7 @@ fn main() {
         .manage(MemoryWatch(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
             projects,
+            is_new_project,
             add_project,
             template_path,
             watch,

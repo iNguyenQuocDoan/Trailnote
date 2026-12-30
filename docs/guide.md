@@ -29,20 +29,22 @@ The app is available in English and Vietnamese. It starts in your computer's lan
 
 ## Add a project
 
-Click **Add project…** in the left column and choose the project's root folder. Trailnote then:
+Click **Add project…** in the left column and choose the project's root folder. If the project has no `.memory/` folder yet, Trailnote asks what it is for: code, a thesis or report, or both. Trailnote then:
 
 1. creates the `.memory/` folder and `.memory/INDEX.md`;
-2. copies the notes in **Template for new projects**, except `RULES.md`, into `.memory/`, if the project had no such folder yet;
+2. copies the notes for your answer into `.memory/`, if the project had no such folder yet;
 3. adds the section for agents to `AGENTS.md`, creating the file if needed;
 4. remembers the project, so it is listed the next time you open the app.
 
 Adding a project again loses nothing. Trailnote only refreshes the index and the `AGENTS.md` section, and does not copy the template again.
 
-## Template for new projects
+To add notes for another purpose later, for example when you start writing the thesis about a code project, open the project and click **Add starter notes…**. Only missing notes are added. The ones you have stay as they are.
 
-If all your projects need the same notes (code conventions, architecture, decisions, known issues), put them in the template. Click **Template for new projects** in the left column. The template opens like a project, and you edit its notes like any others.
+## Templates for new projects
 
-The first time you open it, it holds 9 files:
+If all your projects need the same notes (code conventions, architecture, decisions, known issues), put them in a template. There are two: **Template for code** and **Template for theses**, in the left column. A template opens like a project, and you edit its notes like any others.
+
+The first time you open it, the template for code holds 9 files:
 
 | Note | Written by | Content |
 |---|---|---|
@@ -56,11 +58,23 @@ The first time you open it, it holds 9 files:
 | `STATUS.md` | Agents, developers | Work in progress, next and done |
 | `RULES.md` | You | Your working rules for every project |
 
+The template for theses holds 5:
+
+| Note | Content |
+|---|---|
+| `THESIS.md` | Topic, research questions, method, outline, deadlines |
+| `SOURCES.md` | Sources and what each one supports, where your own results come from, claims without a source |
+| `WRITING.md` | Required format, citation style, terms, what the school allows with AI |
+| `FEEDBACK.md` | Comments from the advisor and reviewers, and how each was handled; defense questions |
+| `STATUS.md` | Work in progress, next and done |
+
+A project for both gets the notes of both templates. `STATUS.md` is in both, so it takes the one for code.
+
 The outlines for each entry (ADR, user story, issue) are inside `<!-- -->`, so an agent does not take them for real data. Delete the notes you do not need.
 
-`RULES.md` is not copied into projects. The template holds the only copy, so you edit it in one place. Click **Connect RULES.md to Claude Code** in the template to make every Claude Code session read it. The file exists only on your computer, so rules the whole team must follow belong in `CONVENTIONS.md`.
+`RULES.md` is not copied into projects. The template for code holds the only copy, so you edit it in one place. Click **Connect RULES.md to Claude Code** in the template to make every Claude Code session read it. The file exists only on your computer, so rules the whole team must follow belong in `CONVENTIONS.md`.
 
-The template is copied only into **new** projects, meaning those without a `.memory/` folder. Editing it does not change projects you added earlier.
+A template is copied only into **new** projects, meaning those without a `.memory/` folder, or when you click **Add starter notes…**. Editing it does not change projects you added earlier.
 
 ## Import existing notes
 
@@ -150,6 +164,7 @@ The `trailnote` command does the same work, for scripts or for agents:
 
 ```sh
 trailnote init                          # add the project in the current folder
+trailnote init --for thesis             # the same, without the question
 trailnote import ~/notes --category api # import a folder
 trailnote search token expired          # search
 trailnote tag login-flow --add security

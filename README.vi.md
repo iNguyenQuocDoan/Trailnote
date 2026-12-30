@@ -53,7 +53,7 @@ App có tiếng Anh và tiếng Việt, mở bằng ngôn ngữ của máy, đ�
 - Bấm vào ghi chú để xem và sửa. `Ctrl+S` để lưu. Nếu file đã bị sửa ở nơi khác (bởi agent, editor khác) kể từ lúc mở, app không lưu đè mà cho mở bản trên ổ đĩa.
 - Cột trái lọc theo phân loại và tag. Ô tìm kiếm tìm ghi chú chứa đủ mọi từ.
 - **Tìm trùng lặp** liệt kê các ghi chú có nội dung giống nhau.
-- **Mẫu cho dự án mới**: ghi chú ở đây được chép vào mỗi dự án mới thêm (dự án chưa có `.memory/`). Lần đầu có sẵn 9 file: `ARCHITECTURE` và `DECISIONS` (SA), `REQUIREMENTS` (BA), `TESTING` và `EDGE_CASES` (QA), `CONVENTIONS` (quy ước riêng của dự án), `KNOWN_ISSUES` (lỗi đã gặp), `STATUS` (tiến độ), `RULES` (quy tắc làm việc của bạn, không chép vào dự án). Sửa, thêm, xoá tuỳ ý.
+- **Mẫu cho dự án mới**: thêm dự án chưa có `.memory/` thì app hỏi dự án để viết code, viết khoá luận hay cả hai, rồi chép ghi chú của mẫu tương ứng. Mẫu cho khoá luận có `THESIS`, `SOURCES`, `WRITING`, `FEEDBACK`, `STATUS`. Mẫu cho code lần đầu có sẵn 9 file: `ARCHITECTURE` và `DECISIONS` (SA), `REQUIREMENTS` (BA), `TESTING` và `EDGE_CASES` (QA), `CONVENTIONS` (quy ước riêng của dự án), `KNOWN_ISSUES` (lỗi đã gặp), `STATUS` (tiến độ), `RULES` (quy tắc làm việc của bạn, không chép vào dự án). Sửa, thêm, xoá tuỳ ý.
 - **Kết nối Claude Code** thêm dòng `@AGENTS.md` và `@.memory/INDEX.md` vào `CLAUDE.md` của dự án đang mở. Nút **Kết nối RULES.md với Claude Code** trong phần mẫu thêm `RULES.md` vào `CLAUDE.md` của riêng bạn, dùng cho mọi dự án.
 - App theo dõi `.memory/` của dự án đang mở. Khi agent hoặc editor khác thêm, sửa, xoá file, danh sách và `INDEX.md` tự cập nhật.
 
@@ -79,7 +79,7 @@ Lệnh `trailnote` được cài vào `~/.cargo/bin`.
 
 ```sh
 cd my-project
-trailnote init                                  # tạo .memory/, INDEX.md và thêm mục vào AGENTS.md
+trailnote init                                  # hỏi làm code, khoá luận hay cả hai, rồi tạo .memory/
 trailnote connect claude                        # chỉ cho Claude Code: nạp mục lục vào mọi phiên
 trailnote import ~/notes/auth.md                # nhập một file
 trailnote import ~/notes/backend --category api # nhập cả thư mục, gán category
@@ -147,7 +147,7 @@ my-project/
 
 | Lệnh | Việc làm |
 |------|----------|
-| `trailnote init [PATH] [--name N]` | Tạo `.memory/`, ghi `INDEX.md`, thêm mục vào `AGENTS.md`, đăng ký workspace. Chạy lại không sao. |
+| `trailnote init [PATH] [--name N] [--for code\|thesis\|both]` | Tạo `.memory/`, ghi `INDEX.md`, thêm mục vào `AGENTS.md`, đăng ký workspace, chép ghi chú mẫu vào dự án mới. Không có `--for` thì hỏi dự án dùng để làm gì; chạy trong script thì lấy `code`. Dự án đã có ghi chú thì `--for` chỉ thêm ghi chú còn thiếu. Chạy lại không sao. |
 | `trailnote workspace list` | Liệt kê các workspace đã đăng ký. `(missing)` nghĩa là thư mục không còn. |
 | `trailnote workspace remove N` | Bỏ đăng ký. File trong project giữ nguyên. |
 | `trailnote import PATH... [--category C] [--tag T]... [--keep-both]` | Nhập file `.md` hoặc mọi file `.md` trong thư mục. |
@@ -163,7 +163,7 @@ my-project/
 
 `NOTE` là đường dẫn bên trong `.memory/`, có hoặc không có đuôi `.md`: `auth`, `backend/db.md`, `.memory/backend/db.md` đều được.
 
-Mặc định trailnote tìm workspace từ thư mục hiện tại đi lên. Có thể dùng `-w NAME` để chọn workspace đã đăng ký từ bất kỳ đâu, hoặc `-w @template` để làm việc với mẫu:
+Mặc định trailnote tìm workspace từ thư mục hiện tại đi lên. Có thể dùng `-w NAME` để chọn workspace đã đăng ký từ bất kỳ đâu, hoặc `-w @template` và `-w @thesis` để sửa mẫu cho code và mẫu cho khoá luận:
 
 ```sh
 trailnote -w my-project search postgres
@@ -205,7 +205,7 @@ Danh sách workspace là file `workspaces.tsv` nằm trong:
 - macOS: `~/Library/Application Support/trailnote/`
 - Linux: `$XDG_CONFIG_HOME/trailnote/` hoặc `~/.config/trailnote/`
 
-Mẫu cho dự án mới nằm trong thư mục con `template/.memory/` ở cùng chỗ. Đặt biến `TRAILNOTE_HOME` để dùng thư mục khác.
+Mẫu cho code nằm trong thư mục con `template/.memory/` ở cùng chỗ, mẫu cho khoá luận ở `template-thesis/.memory/`. Đặt biến `TRAILNOTE_HOME` để dùng thư mục khác.
 
 Muốn dùng VS Code để sửa trên Windows: `$env:EDITOR = "code.cmd --wait"`.
 

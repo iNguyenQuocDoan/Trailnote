@@ -23,7 +23,7 @@ pub struct Connected {
 /// The index goes in too: told only to read it first, small models often answer without looking.
 pub fn connect_project(home: &Path, ws: &Workspace) -> Result<Connected> {
     if registry::is_template(home, ws)? {
-        bail!("the template is not a project; connect a project instead");
+        bail!("a template is not a project; connect a project instead");
     }
     ws.sync()?;
     let file = ws.root().join(CLAUDE_FILE);
@@ -115,7 +115,7 @@ mod tests {
 
     fn project() -> (tempfile::TempDir, Workspace) {
         let home = tempfile::tempdir().unwrap();
-        let (_, ws, _) = init_project(home.path(), &home.path().join("app"), None).unwrap();
+        let (_, ws, _) = init_project(home.path(), &home.path().join("app"), None, None).unwrap();
         (home, ws)
     }
 
