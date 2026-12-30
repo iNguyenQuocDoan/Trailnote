@@ -11,7 +11,7 @@ category: tiến độ
 | Việc | Trạng thái | Đang chờ gì | Bước tiếp theo |
 |------|------------|-------------|----------------|
 | Cài thử `.mcpb` trong Claude Desktop | Đang làm | Chủ repo cài file trong app | Kiểm tra log và gọi tool trong Claude Desktop |
-| Đăng 0.1.1 lên MCP Registry | Đang làm | Chủ repo đăng nhập GitHub cho `mcp-publisher` (token hết hạn) | `mcp-publisher publish` rồi kiểm tra API |
+| Đăng 0.1.1 lên MCP Registry | Đang làm | Chủ repo duyệt mã đăng nhập GitHub của `mcp-publisher`. Ngày 2026-12-30 `publish` báo `registry token expired`; API vẫn trả về 0.1.0 | `mcp-publisher login github`, rồi `mcp-publisher publish server.json` ngay sau đó (`server.json` ở 0.1.1 đã đúng, `fileSha256` khớp file trên release), rồi kiểm tra API |
 | Đăng lên awesome-mcp-servers | Tạm dừng | Danh sách chỉ nhận server đã có trang trên Glama; chủ repo thêm repo trên glama.ai | Soạn dòng mục "Knowledge & Memory", chủ repo duyệt rồi mới mở PR |
 
 ## Next

@@ -225,3 +225,28 @@ Quên biến môi trường. Ngoài ra `conflicts_with` của clap không bắt 
 
 ### Prevention
 Luôn `export TRAILNOTE_HOME=<thư mục tạm>` trước khi thử CLI, app hay MCP.
+
+## ISSUE-010: CI đỏ sau 15 phút vì GitHub không cấp máy macOS
+
+- Date: 2026-12-30
+- Status: Open (có cách tránh)
+- Severity: thấp, không phải lỗi code
+- Affected: job `test (macos-latest)` trong `.github/workflows/ci.yml`
+
+### Problem
+Job macOS bị huỷ sau khoảng 15 phút, các job khác đều qua:
+
+```
+The job was not acquired by Runner of type hosted even after multiple attempts
+```
+
+Gặp ở các lượt `51496796952`, `51562671292`, `51605179988`, `52103606521`, `52502664040`.
+
+### Root Cause
+Hàng đợi máy macOS arm64 của GitHub quá tải. GitHub ghi kèm ở lượt chạy: "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+
+### Fix
+Xem lỗi bằng `gh run view <id>`. Đúng thông báo trên thì chạy lại job hỏng: `gh run rerun <id> --failed` (chưa thử). Các commit sau đó vẫn qua trên macOS.
+
+### Prevention
+Không có. Trước khi gắn tag thì chờ đủ bốn job xanh trên đúng commit đó.
