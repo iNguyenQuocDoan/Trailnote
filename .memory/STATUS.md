@@ -16,8 +16,7 @@ category: tiến độ
 ## Next
 - Việc sẽ làm sau, theo thứ tự ưu tiên:
   1. Bản dựng sẵn cho macOS và Linux. Hiện chỉ có Windows.
-  2. Phát hành 0.1.2 với các thay đổi ngày 2026-12-29 và 2026-12-30 ở dưới. Bản 0.1.1 còn lỗi mất dữ liệu ISSUE-005. Tag và release phải hỏi chủ repo.
-  3. Phần còn lại của giai đoạn 2 trong `docs/spec.md`: `status`, `last_verified`. Chưa viết code.
+  2. Phần còn lại của giai đoạn 2 trong `docs/spec.md`: `status`, `last_verified`. Chưa viết code.
 
 ## Done
 - Việc đã xong, kèm ngày và link:
@@ -36,8 +35,11 @@ category: tiến độ
 - 2026-12-24: thử plugin từ marketplace GitHub: cài được, MCP kết nối, skill nạp; agent không chắc tra ghi chú (ISSUE-004). Đã sửa: `connect claude` import thêm `@.memory/INDEX.md`, Haiku đúng 4/4. Đã gỡ plugin và marketplace sau khi thử.
 - 2026-12-27: app có tiếng Anh và tiếng Việt (`crates/trailnote-app/ui/i18n.js`), 8 ghi chú mẫu viết bằng tiếng Anh, hướng dẫn tiếng Anh `docs/guide.md`. Đã thử app thật trên Windows ở cả hai ngôn ngữ, hộp thoại của hệ điều hành thì giả lập.
 - 2026-12-29: release v0.1.1 (https://github.com/iNguyenQuocDoan/Trailnote/releases/tag/v0.1.1), tag ở `4a58e73`: zip, `.mcpb`, `SHA256SUMS.txt`. Tải lại từ GitHub, checksum khớp. Đã thử CLI, MCP và app lấy từ chính các gói này trên Windows 11 (tìm, sửa, lưu, từ chối ghi đè file bị sửa bên ngoài, hai ngôn ngữ). Chưa thử hộp thoại chọn thư mục của hệ điều hành.
-- 2026-12-29: thêm ghi chú mẫu `EDGE_CASES.md` (tiếng Anh, commit `524443c`), mẫu gốc thành 9 file, dự án mới nhận 8. Đã thử `trailnote init` với bản build từ `main`. Có sau v0.1.1, chưa nằm trong bản release nào.
-- 2026-12-29: quyền sửa ghi chú xét theo bản chất thay đổi thay cho tên file (`agents.rs`, `RULES.md` mẫu, skill, `docs/spec.md` mục 1.4). MCP có thêm `edit_note`. Tìm kiếm gợi ý ghi chú gần nhất khi không có ghi chú nào đủ từ, dòng khớp nhiều từ nhất lên trước. `trailnote sync --all`. `init` nhắc chạy `connect claude`. Sửa ISSUE-005 tới ISSUE-008. Cần Rust 1.89. Đã thử CLI, MCP và app thật trên Windows 11. Chưa release.
-- 2026-12-30: thêm dự án mới thì hỏi dùng để viết code, khoá luận hay cả hai (app và `trailnote init`, bỏ qua câu hỏi bằng `--for`). Mẫu thứ hai cho khoá luận ở `template-thesis/`, sửa bằng `-w @thesis`. Dự án đã có ghi chú thêm được bộ còn thiếu bằng nút trong app hoặc `--for`. Đã thử CLI trong console thật và app thật trên Windows 11, hộp thoại của hệ điều hành thì giả lập. Chưa release.
-- 2026-12-30: lệnh `trailnote check` và nút **Kiểm tra ghi chú** trong app (`crates/trailnote-core/src/check.rs`). Tìm kiếm không dấu, ghi chú khớp nhất lên trước (ISSUE-011). Mẫu mới có `INDEX.md` (ISSUE-012). Đã chạy `check` trên 10 dự án thật: ra 3 lỗi, đều thật, ở một dự án. Đã thử app thật trên Windows 11 ở cả hai ngôn ngữ. Chưa release.
+- 2026-12-29: thêm ghi chú mẫu `EDGE_CASES.md` (tiếng Anh, commit `524443c`), mẫu gốc thành 9 file, dự án mới nhận 8. Đã thử `trailnote init` với bản build từ `main`. Có trong 0.1.2.
+- 2026-12-29: quyền sửa ghi chú xét theo bản chất thay đổi thay cho tên file (`agents.rs`, `RULES.md` mẫu, skill, `docs/spec.md` mục 1.4). MCP có thêm `edit_note`. Tìm kiếm gợi ý ghi chú gần nhất khi không có ghi chú nào đủ từ, dòng khớp nhiều từ nhất lên trước. `trailnote sync --all`. `init` nhắc chạy `connect claude`. Sửa ISSUE-005 tới ISSUE-008. Cần Rust 1.89. Đã thử CLI, MCP và app thật trên Windows 11. Có trong 0.1.2.
+- 2026-12-30: thêm dự án mới thì hỏi dùng để viết code, khoá luận hay cả hai (app và `trailnote init`, bỏ qua câu hỏi bằng `--for`). Mẫu thứ hai cho khoá luận ở `template-thesis/`, sửa bằng `-w @thesis`. Dự án đã có ghi chú thêm được bộ còn thiếu bằng nút trong app hoặc `--for`. Đã thử CLI trong console thật và app thật trên Windows 11, hộp thoại của hệ điều hành thì giả lập. Có trong 0.1.2.
+- 2026-12-30: lệnh `trailnote check` và nút **Kiểm tra ghi chú** trong app (`crates/trailnote-core/src/check.rs`). Tìm kiếm không dấu, ghi chú khớp nhất lên trước (ISSUE-011). Mẫu mới có `INDEX.md` (ISSUE-012). Đã chạy `check` trên 10 dự án thật: ra 3 lỗi, đều thật, ở một dự án. Đã thử app thật trên Windows 11 ở cả hai ngôn ngữ. Có trong 0.1.2.
 - 2026-12-31: đăng 0.1.1 lên MCP Registry bằng `.github/workflows/publish-mcp.yml` (OIDC, không cần `mcp-publisher login github`). API trả về 0.1.1, `isLatest: true`, `fileSha256` khớp. Bản sau: đưa `.mcpb` lên release, sửa `version`, link và `fileSha256` trong `server.json`, push, rồi `gh workflow run publish-mcp.yml`.
+- 2026-12-31: release v0.1.2 (https://github.com/iNguyenQuocDoan/Trailnote/releases/tag/v0.1.2), tag ở `942d650`: zip, `.mcpb`, `SHA256SUMS.txt`. Tải lại từ GitHub, checksum khớp. Đã thử CLI, MCP và app lấy từ chính các gói này trên Windows 11. CI của `942d650` xanh ở Windows, Ubuntu và app; job macOS chưa được cấp máy lúc phát hành (ISSUE-010), nên `check` và tìm kiếm mới chưa chạy test trên macOS. Chủ repo yêu cầu phát hành khi đã biết việc này.
+- 2026-12-31: 0.1.2 đã lên MCP Registry bằng `publish-mcp.yml`, `isLatest: true`, `fileSha256` khớp.
+- 2026-12-31: `trailnote sync --all` trên 10 dự án của chủ repo: 9 dự án đổi mục Trailnote trong `AGENTS.md`, chữ ngoài mục giữ nguyên.
