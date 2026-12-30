@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
+use crate::check::{self, Fault, Problem};
+use crate::words::Text;
 use crate::{agents, files, frontmatter};
 
 pub const MEMORY_DIR: &str = ".memory";
@@ -340,6 +342,7 @@ impl Workspace {
 
     /// Notes that contain every word of `query`, case-insensitive, with the lines that match.
     /// If there are none, the notes with the most of its words, but at least half of them.
+    /// Those with the most words in a single line come first.
     pub fn search(&self, query: &str) -> Result<Vec<SearchResult>> {
         let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
         if words.is_empty() {
@@ -347,24 +350,26 @@ impl Workspace {
         }
         let mut results = Vec::new();
         for (id, text) in self.load_all()? {
-            let haystack = format!("{id}\n{text}").to_lowercase();
-            let missing: Vec<String> = words.iter().filter(|w| !haystack.contains(w.as_str())).cloned().collect();
+            let note = Text::new(&format!("{id}\n{text}"));
+            let missing: Vec<String> = words.iter().filter(|w| !note.has(w)).cloned().collect();
             if missing.len() * 2 > words.len() {
                 continue;
             }
             let hits = |line: &str| {
-                let line = line.to_lowercase();
-                words.iter().filter(|w| line.contains(w.as_str())).count()
+                let line = Text::new(line);
+                words.iter().filter(|w| line.has(w)).count()
             };
             let mut lines: Vec<_> =
                 text.lines().enumerate().map(|(i, line)| (hits(line), i + 1, line)).filter(|l| l.0 > 0).collect();
             lines.sort_by_key(|l| std::cmp::Reverse(l.0));
+            let best = lines.first().map_or(0, |l| l.0);
             let lines = lines.into_iter().map(|(_, number, line)| (number, line.trim().to_string())).collect();
-            results.push(SearchResult { doc: doc_from(&id, &text), missing, lines });
+            results.push((best, SearchResult { doc: doc_from(&id, &text), missing, lines }));
         }
-        let fewest = results.iter().map(|r| r.missing.len()).min().unwrap_or(0);
-        results.retain(|r| r.missing.len() == fewest);
-        Ok(results)
+        let fewest = results.iter().map(|(_, r)| r.missing.len()).min().unwrap_or(0);
+        results.retain(|(_, r)| r.missing.len() == fewest);
+        results.sort_by_key(|(best, _)| std::cmp::Reverse(*best));
+        Ok(results.into_iter().map(|(_, r)| r).collect())
     }
 
     /// Groups of notes whose bodies are identical (frontmatter and line endings ignored).
@@ -379,6 +384,20 @@ impl Workspace {
         let mut groups: Vec<_> = groups.into_values().filter(|g| g.len() > 1).collect();
         groups.sort();
         Ok(groups)
+    }
+
+    /// Mistakes in the notes, such as a broken link. Nothing is changed.
+    pub fn check(&self) -> Result<Vec<Problem>> {
+        let mut problems = check::find(&self.memory_dir(), &self.load_all()?);
+        if !self.index_is_current(&render_index(&self.docs()?)) {
+            problems.push(Problem { id: INDEX_FILE.to_string(), line: 1, fault: Fault::StaleIndex });
+        }
+        Ok(problems)
+    }
+
+    fn index_is_current(&self, index: &str) -> bool {
+        let path = self.memory_dir().join(INDEX_FILE);
+        fs::read_to_string(path).is_ok_and(|old| old.replace("\r\n", "\n") == index)
     }
 
     /// Rewrites `.memory/INDEX.md` and the trailnote section of AGENTS.md: the files that
@@ -405,14 +424,13 @@ impl Workspace {
 
     /// Rewrites `.memory/INDEX.md`: false when it already said the same.
     pub fn write_index(&self) -> Result<bool> {
-        let path = self.memory_dir().join(INDEX_FILE);
         // Held from listing the notes to writing them down, or an older list could land last.
         let _guard = files::lock();
         let index = render_index(&self.docs()?);
-        if fs::read_to_string(&path).is_ok_and(|old| old.replace("\r\n", "\n") == index) {
+        if self.index_is_current(&index) {
             return Ok(false);
         }
-        files::write(&path, &index)?;
+        files::write(&self.memory_dir().join(INDEX_FILE), &index)?;
         Ok(true)
     }
 
@@ -854,6 +872,30 @@ mod tests {
         ws.create("a", "cargo\ncargo\nbuild\nthe cargo build fails\n").unwrap();
         let lines: Vec<_> = ws.search("cargo build").unwrap()[0].lines.iter().map(|(n, _)| *n).collect();
         assert_eq!(lines, [4, 1, 2, 3]);
+    }
+
+    #[test]
+    fn search_puts_the_best_note_first() {
+        let (_dir, ws) = setup();
+        ws.create("a", "hết params\n\nram\n").unwrap();
+        ws.create("b", "Máy hết RAM\n").unwrap();
+        ws.create("c", "hết params\n").unwrap();
+        let ids = |query| ws.search(query).unwrap().into_iter().map(|r| r.doc.id).collect::<Vec<_>>();
+        assert_eq!(ids("hết RAM"), ["b.md", "a.md"]);
+        assert_eq!(ids("may het ram"), ["b.md"]);
+    }
+
+    #[test]
+    fn check_covers_the_notes_and_the_index_and_changes_nothing() {
+        let (_dir, ws) = setup();
+        ws.create("a", "# A\n").unwrap();
+        assert!(ws.check().unwrap().is_empty());
+        write(&ws.memory_dir().join("a.md"), "# Renamed\n[x](gone.md)\n");
+        let found: Vec<_> = ws.check().unwrap().into_iter().map(|p| (p.id, p.line)).collect();
+        assert_eq!(found, [("a.md".to_string(), 2), (INDEX_FILE.to_string(), 1)]);
+        assert_eq!(ws.check().unwrap().len(), 2);
+        ws.write_index().unwrap();
+        assert_eq!(ws.check().unwrap().len(), 1);
     }
 
     #[test]

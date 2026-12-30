@@ -10,7 +10,8 @@ use anyhow::Context;
 use trailnote_core::claude::{self, Connected};
 use trailnote_core::registry::{self, Registry};
 use trailnote_core::{
-    Doc, INDEX_FILE, ImportOptions, ImportOutcome, MEMORY_DIR, MetaChange, SearchResult, Workspace,
+    Doc, INDEX_FILE, ImportOptions, ImportOutcome, MEMORY_DIR, MetaChange, Problem, SearchResult,
+    Workspace,
 };
 use notify::{EventKind, RecursiveMode, Watcher};
 use serde::Serialize;
@@ -171,6 +172,11 @@ async fn duplicates(project: String) -> Reply<Vec<Vec<String>>> {
 }
 
 #[tauri::command]
+async fn check(project: String) -> Reply<Vec<Problem>> {
+    reply(|| open(&project)?.check())
+}
+
+#[tauri::command]
 async fn sync(project: String) -> Reply<()> {
     reply(|| registry::sync(&home()?, &open(&project)?).map(drop))
 }
@@ -207,6 +213,7 @@ fn main() {
             search,
             import,
             duplicates,
+            check,
             sync,
             connect_claude,
             connect_claude_rules

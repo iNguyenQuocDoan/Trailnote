@@ -118,11 +118,23 @@ Category and tag names cannot contain `, [ ] { } : # " '`.
 
 ## Search
 
-Type in **Search notes**. The results are the notes that contain every word you typed, ignoring case. The line that matches the most words is shown under each result. Search works together with the category filter in the left column.
+Type in **Search notes**. The results are the notes that contain every word you typed, ignoring case, best match first. You can leave out Vietnamese marks: `bo nho` finds `bộ nhớ`. The line that matches the most words is shown under each result. Search works together with the category filter in the left column.
 
 ## Find duplicate notes
 
 **Find duplicates** lists groups of notes in `.memory/` that have identical text. Trailnote deletes nothing. Open each one to decide which to keep.
+
+## Check the notes
+
+**Check notes** lists mistakes Trailnote can see, with the line each one is on. Nothing is changed. Click a note's name to open it.
+
+- A link to a file that does not exist.
+- Two entries with the same number, such as `ISSUE-015`.
+- `Superseded by ADR-009` when there is no ADR-009.
+- A pull request called "not merged" in one note and listed as merged in another.
+- An `INDEX.md` that does not match the notes.
+
+Text in code and in `<!-- -->` is skipped. Trailnote does not look anything up online, so a note that is out of date in another way is not found.
 
 ## Let agents use the notes
 
@@ -168,6 +180,7 @@ trailnote init --for thesis             # the same, without the question
 trailnote import ~/notes --category api # import a folder
 trailnote search token expired          # search
 trailnote tag login-flow --add security
+trailnote check                         # report mistakes in the notes
 trailnote sync                          # update INDEX.md and AGENTS.md
 trailnote sync --all                    # the same in every registered project
 ```

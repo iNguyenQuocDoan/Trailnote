@@ -147,21 +147,23 @@ last_verified: 2026-12-21
 
 ### 2.2 Lệnh `trailnote check`
 
-Ngày 2026-12-29 quét thử 10 dự án đang dùng Trailnote trên máy chủ repo: không có link hỏng, ADR trùng số, `Superseded by` sai, frontmatter thiếu dấu đóng hay dấu xung đột git nào. Chưa làm lệnh này tới khi gặp lỗi thật.
+Làm ngày 2026-12-30, khi gặp lỗi thật ở một dự án: hai mục cùng số ISSUE-015, và hai pull request còn ghi "chưa merge" sau khi đã merge.
 
 Chỉ báo, không sửa. Có lỗi thì trả mã thoát khác 0. App hiện cùng danh sách. Kiểm tra:
 
 - Link tới file không tồn tại, chỉ với link tương đối trong ghi chú.
-- `status` hoặc `last_verified` sai giá trị.
-- Hai ADR trùng số trong `DECISIONS.md`.
+- `status` hoặc `last_verified` sai giá trị. Chưa làm, vì hai khoá này (mục 2.1) chưa có.
+- Hai mục trùng số, như `## ADR-001:` hay `## ISSUE-015:`, tính trên mọi ghi chú của dự án.
 - `Superseded by ADR-xxx` trỏ tới ADR không tồn tại.
+- Pull request ghi "chưa merge" trong khi ghi chú khác ghi là đã merge. Chỉ so chữ trong ghi chú, không hỏi GitHub. Chỉ tin "đã merge" khi có ngày đi kèm hoặc nằm đầu dòng dưới tiêu đề `Đã merge`/`Merged`.
+- `INDEX.md` không khớp với các ghi chú.
 
 Bỏ qua chữ trong khối code và trong `<!-- -->`, vì khung mẫu có ví dụ ở đó. Ghi chú trùng nội dung vẫn dùng `trailnote dupes`.
 
 ### Xong khi
 
-- [ ] Mỗi loại lỗi có một test bắt được và một test không báo nhầm.
-- [ ] Mẫu gốc và ghi chú không có frontmatter: `check` không báo gì.
+- [x] Mỗi loại lỗi có một test bắt được và một test không báo nhầm.
+- [x] Mẫu gốc và ghi chú không có frontmatter: `check` không báo gì.
 - [ ] Đổi phân loại hoặc tag không làm mất `status`, `last_verified`.
 - [ ] Sửa được hai khoá này trong app và CLI. `list_notes` của MCP trả về `status`.
 

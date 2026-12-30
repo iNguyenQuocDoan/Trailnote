@@ -5,13 +5,16 @@
 //! on top of [`Workspace`] without a sync step.
 
 pub mod agents;
+mod check;
 pub mod claude;
 mod files;
 pub mod frontmatter;
 pub mod registry;
 pub mod secrets;
+mod words;
 mod workspace;
 
+pub use check::{Fault, Problem};
 pub use workspace::{
     AGENTS_FILE, Doc, INDEX_FILE, ImportOptions, ImportOutcome, MEMORY_DIR, MetaChange,
     SearchResult, Workspace,

@@ -17,8 +17,8 @@ category: tiến độ
 ## Next
 - Việc sẽ làm sau, theo thứ tự ưu tiên:
   1. Bản dựng sẵn cho macOS và Linux. Hiện chỉ có Windows.
-  2. Phát hành 0.1.2 với các thay đổi ngày 2026-12-29 và 2026-12-30 ở dưới. Tag và release phải hỏi chủ repo.
-  3. Giai đoạn 2 trong `docs/spec.md`: `status`, `last_verified`, `trailnote check`. Chưa viết code. Quét 10 dự án thật chưa thấy lỗi nào để `check` bắt.
+  2. Phát hành 0.1.2 với các thay đổi ngày 2026-12-29 và 2026-12-30 ở dưới. Bản 0.1.1 còn lỗi mất dữ liệu ISSUE-005. Tag và release phải hỏi chủ repo.
+  3. Phần còn lại của giai đoạn 2 trong `docs/spec.md`: `status`, `last_verified`. Chưa viết code.
 
 ## Done
 - Việc đã xong, kèm ngày và link:
@@ -40,3 +40,4 @@ category: tiến độ
 - 2026-12-29: thêm ghi chú mẫu `EDGE_CASES.md` (tiếng Anh, commit `524443c`), mẫu gốc thành 9 file, dự án mới nhận 8. Đã thử `trailnote init` với bản build từ `main`. Có sau v0.1.1, chưa nằm trong bản release nào.
 - 2026-12-29: quyền sửa ghi chú xét theo bản chất thay đổi thay cho tên file (`agents.rs`, `RULES.md` mẫu, skill, `docs/spec.md` mục 1.4). MCP có thêm `edit_note`. Tìm kiếm gợi ý ghi chú gần nhất khi không có ghi chú nào đủ từ, dòng khớp nhiều từ nhất lên trước. `trailnote sync --all`. `init` nhắc chạy `connect claude`. Sửa ISSUE-005 tới ISSUE-008. Cần Rust 1.89. Đã thử CLI, MCP và app thật trên Windows 11. Chưa release.
 - 2026-12-30: thêm dự án mới thì hỏi dùng để viết code, khoá luận hay cả hai (app và `trailnote init`, bỏ qua câu hỏi bằng `--for`). Mẫu thứ hai cho khoá luận ở `template-thesis/`, sửa bằng `-w @thesis`. Dự án đã có ghi chú thêm được bộ còn thiếu bằng nút trong app hoặc `--for`. Đã thử CLI trong console thật và app thật trên Windows 11, hộp thoại của hệ điều hành thì giả lập. Chưa release.
+- 2026-12-30: lệnh `trailnote check` và nút **Kiểm tra ghi chú** trong app (`crates/trailnote-core/src/check.rs`). Tìm kiếm không dấu, ghi chú khớp nhất lên trước (ISSUE-011). Mẫu mới có `INDEX.md` (ISSUE-012). Đã chạy `check` trên 10 dự án thật: ra 3 lỗi, đều thật, ở một dự án. Đã thử app thật trên Windows 11 ở cả hai ngôn ngữ. Chưa release.

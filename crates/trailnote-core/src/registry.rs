@@ -117,6 +117,7 @@ fn open_template(root: PathBuf, notes: &[(&str, &str)]) -> Result<Workspace> {
         for (name, text) in notes {
             fs::write(mem.join(name), text)?;
         }
+        Workspace::open(&root)?.write_index()?;
     }
     Workspace::open(&root)
 }
@@ -370,6 +371,15 @@ mod tests {
             ]
         );
         assert!(template(home.path()).unwrap().read("RULES").is_ok());
+    }
+
+    #[test]
+    fn check_finds_nothing_in_new_templates_and_projects() {
+        let home = tempfile::tempdir().unwrap();
+        let (_, project, _) = init_project(home.path(), &home.path().join("new"), None, Some(Kind::Both)).unwrap();
+        for ws in [template(home.path()).unwrap(), thesis_template(home.path()).unwrap(), project] {
+            assert_eq!(ws.check().unwrap(), [], "{}", ws.root().display());
+        }
     }
 
     #[test]

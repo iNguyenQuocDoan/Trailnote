@@ -20,6 +20,7 @@ const MESSAGES = {
     importFiles: 'Import files',
     importFolder: 'Import folder',
     findDuplicates: 'Find duplicates',
+    check: 'Check notes',
 
     leaveQuestion: 'This note has unsaved changes. Discard them?',
     discard: 'Discard changes',
@@ -108,6 +109,16 @@ const MESSAGES = {
     duplicatesText: 'Notes in a group have identical text. Open each one to decide which to keep.',
     group: (n) => `Group ${n}`,
 
+    checkTitle: (n) => n ? plural(n, 'problem', 'problems') : 'No problems found',
+    checkText: 'Trailnote only reports these. Open each note to fix it.',
+    problem: (p) => ({
+      broken_link: `Line ${p.line}: links to ${p.target}, which does not exist`,
+      repeated_number: `Line ${p.line}: ${p.number} is already used at ${p.first}`,
+      unknown_number: `Line ${p.line}: superseded by ${p.number}, but there is no ${p.number}`,
+      merged_since: `Line ${p.line}: says ${p.number} is not merged, but ${p.merged} says it is`,
+      stale_index: 'Does not match the notes. Update it with the button at the bottom left.',
+    })[p.kind],
+
     synced: 'Updated .memory/INDEX.md and AGENTS.md.',
     connected: (file, added) => added ? `Connected. Updated ${file}.` : `Already connected. ${file} was not changed.`,
   },
@@ -129,6 +140,7 @@ const MESSAGES = {
     importFiles: 'Nhập file',
     importFolder: 'Nhập thư mục',
     findDuplicates: 'Tìm trùng lặp',
+    check: 'Kiểm tra ghi chú',
 
     leaveQuestion: 'Ghi chú này có thay đổi chưa lưu. Bỏ các thay đổi đó?',
     discard: 'Bỏ thay đổi',
@@ -216,6 +228,16 @@ const MESSAGES = {
     duplicatesTitle: (n) => n ? `${n} nhóm ghi chú trùng nội dung` : 'Không có ghi chú nào trùng nội dung',
     duplicatesText: 'Các ghi chú trong cùng nhóm có phần nội dung giống hệt nhau. Mở từng cái để quyết định giữ cái nào.',
     group: (n) => `Nhóm ${n}`,
+
+    checkTitle: (n) => n ? `${n} chỗ cần xem lại` : 'Không thấy lỗi nào',
+    checkText: 'Trailnote chỉ báo, không tự sửa. Mở từng ghi chú để sửa.',
+    problem: (p) => ({
+      broken_link: `Dòng ${p.line}: link tới ${p.target}, file này không có`,
+      repeated_number: `Dòng ${p.line}: ${p.number} đã dùng ở ${p.first}`,
+      unknown_number: `Dòng ${p.line}: ghi là thay bằng ${p.number}, nhưng không có ${p.number}`,
+      merged_since: `Dòng ${p.line}: ghi ${p.number} chưa merge, nhưng ${p.merged} ghi là đã merge`,
+      stale_index: 'Không khớp với các ghi chú. Cập nhật bằng nút ở góc dưới bên trái.',
+    })[p.kind],
 
     synced: 'Đã cập nhật .memory/INDEX.md và AGENTS.md.',
     connected: (file, added) => added ? `Đã kết nối và cập nhật ${file}.` : `Đã kết nối từ trước, ${file} không đổi.`,

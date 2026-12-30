@@ -18,12 +18,13 @@ Each project keeps its memory as plain Markdown files in a `.memory/` folder, ne
 - **Tells your agent how to use it.** Trailnote adds a short section to `AGENTS.md` that tells the agent to read the index first, then open only the notes it needs.
 - **Imports your existing notes** from single `.md` files or whole folders, and never overwrites a note. Identical content is reported as a duplicate. A different note under the same name is reported as a conflict, and you can keep both.
 - **Categories and tags** live in the note's own YAML frontmatter, so other Markdown tools can read them too.
-- **Search** finds the notes that contain every word you type, case-insensitive. If none does, the command line and the MCP server show the closest notes and name the missing words.
+- **Search** finds the notes that contain every word you type, case-insensitive, best match first. Vietnamese words can be typed without marks. If no note has every word, the command line and the MCP server show the closest notes and name the missing words.
 - **MCP server** (`trailnote mcp`) lets agents list, search, read and create notes directly. There is no tool to edit or delete, so an agent cannot rewrite old memory through it. A note that looks like it holds a credential (an API key, a GitHub or AWS token, a private key, a password inside a URL) is refused, so it does not end up in a committed file.
 - **Templates for code and for theses.** A new project is asked what it is for, and gets the notes for that. Code starts with ARCHITECTURE, CONVENTIONS, DECISIONS, EDGE_CASES, KNOWN_ISSUES, REQUIREMENTS, STATUS and TESTING skeletons. A thesis or report starts with THESIS, SOURCES, WRITING, FEEDBACK and STATUS. You can edit both templates.
 - **One copy of your own rules.** The template's `RULES.md` holds how you like to work. It is never copied into a project; `trailnote connect claude --global` makes every Claude Code session read it.
 - **Asks about changes, not about files.** Within the work you approved, agents keep every note up to date by themselves. They ask only before a change you have not approved to a requirement, business rule, architecture, decision or working rule, or before deleting knowledge kept nowhere else. This is an instruction to the agent, not a lock on the files.
 - **Safe with several agents at once.** Trailnote replaces a file in one step and makes its own processes take turns, so two agents that edit different parts of a note both keep their changes.
+- **Checks the notes.** `trailnote check` reports broken links, entry numbers such as `ADR-001` used twice, `Superseded by` with a missing entry, pull requests still called "not merged" that another note lists as merged, and an outdated index. It changes nothing.
 - **Watches the files.** The app refreshes the list and the index when an agent or another editor changes `.memory/`.
 
 ## Why not just CLAUDE.md?
@@ -133,6 +134,7 @@ Claude Code does not read `AGENTS.md` when the project has a `CLAUDE.md`, and ve
 | `trailnote search WORD... [--category C]` | Find notes that contain every word, or the closest ones if none does |
 | `trailnote tag NOTE [--category C \| --clear-category] [--add T]... [--remove T]...` | Change a note's category and tags |
 | `trailnote dupes` | List notes with identical content |
+| `trailnote check` | Report mistakes in the notes, as `note.md:line`. Changes nothing. The exit code is not 0 if there is a problem, so it can run in CI |
 | `trailnote sync [--all]` | Rebuild `INDEX.md` and the `AGENTS.md` section after editing files by hand, or after a git merge conflict in `INDEX.md`. With `--all`, in every registered project, for example after updating Trailnote |
 | `trailnote connect claude [--global]` | Add `@AGENTS.md` and `@.memory/INDEX.md` to the project's `CLAUDE.md`. With `--global`, add the template's `RULES.md` to your own `CLAUDE.md` instead |
 | `trailnote mcp [--root PATH]` | Run the MCP server over stdio |
@@ -160,7 +162,8 @@ cargo test
 ## Limits
 
 - Every command reads the whole `.memory/` folder. This stays fast up to a few thousand notes.
-- Search matches substrings and lists notes by name, not by relevance.
+- Search matches words, not meaning. A word of up to three letters is only found at the start of a word: `ram` does not find `params`.
+- `trailnote check` cannot tell whether a note is still true. For pull requests it only compares the notes with each other, and it knows the wording "not merged" and "merged on 2026-12-29", or a list under a heading `Merged`, in English and Vietnamese.
 - Trailnote cannot see a change that another program makes in the instant between reading a file and replacing it.
 - The app is in English and Vietnamese. The CLI, the MCP server and error messages are in English only.
 

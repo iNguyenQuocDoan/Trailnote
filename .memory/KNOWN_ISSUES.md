@@ -83,6 +83,8 @@ Một phiên Claude Code khác chạy MCP thẳng từ `target/release/engram.ex
 ### Fix
 Cài bằng thư mục build riêng: `cargo install --locked --path crates/trailnote-cli -j 1 --target-dir <thư mục tạm>`. MCP của repo này chạy `~/.cargo/bin/trailnote.exe`, không chạy file trong `target/`. Ngày 2026-12-24 cấu hình MCP của dự án kia cũng đã đổi sang `~/.cargo/bin/trailnote.exe`.
 
+Bản cài đang chạy cũng bị khoá như vậy, nhưng Windows cho đổi tên file exe đang chạy (thử 2026-12-30): build xong, chuyển `~/.cargo/bin/trailnote.exe` sang chỗ khác trên cùng ổ rồi cài. Không phải tắt phiên nào. Phiên đang mở vẫn chạy bản cũ tới khi mở lại.
+
 ### Prevention
 Cấu hình MCP trỏ vào bản đã cài, không trỏ vào `target/`.
 
@@ -250,3 +252,48 @@ Xem lỗi bằng `gh run view <id>`. Đúng thông báo trên thì chạy lại 
 
 ### Prevention
 Không có. Trước khi gắn tag thì chờ đủ bốn job xanh trên đúng commit đó.
+
+## ISSUE-011: tìm kiếm ra ghi chú không liên quan, gõ không dấu thì không ra
+
+- Date: 2026-12-30
+- Status: Resolved
+- Severity: trung bình
+- Affected: 0.1.1 trở về trước
+
+### Problem
+Ở một dự án thật, `hết RAM` ra `DECISIONS.md` vì khớp chữ `params`, `bo nho` không ra gì, ghi chú xếp theo tên file.
+
+### Root Cause
+So khớp chuỗi con ở bất kỳ vị trí nào, có dấu và không dấu là hai chữ khác nhau.
+
+### Fix
+`crates/trailnote-core/src/words.rs`: từ gõ không dấu thì so với bản bỏ dấu, từ có tối đa ba chữ cái phải nằm ở đầu một từ. `Workspace::search` xếp ghi chú có dòng khớp nhiều từ nhất lên trước.
+
+### Prevention
+`words::tests`, `workspace::tests::search_puts_the_best_note_first`.
+
+## ISSUE-012: mẫu mới tạo không có `INDEX.md`
+
+- Date: 2026-12-30
+- Status: Resolved
+- Severity: thấp
+- Affected: `-w @template` và `-w @thesis` ở lần dùng đầu
+
+### Root Cause
+`open_template` chép ghi chú mẫu mà không ghi mục lục. `trailnote -w @thesis check` làm lộ ra.
+
+### Prevention
+`registry::tests::check_finds_nothing_in_new_templates_and_projects`.
+
+## ISSUE-013: thử app thật làm đổi dự án và ngôn ngữ đã chọn của người dùng
+
+- Date: 2026-12-30
+- Status: Resolved (đã trả lại giá trị cũ)
+- Severity: thấp
+- Affected: người thử app qua CDP
+
+### Root Cause
+`TRAILNOTE_HOME` riêng không tách `localStorage` của app. Script đọc `localStorage` khi trang chưa tải xong, bị `SecurityError`, nên không có gì để trả lại.
+
+### Prevention
+Chờ trang có địa chỉ `tauri.localhost` rồi mới đọc, ghi lại `lang` và `project`, thử xong trả về. App ghi đè `project` mỗi lần mở một dự án, nên trả về là bước cuối.

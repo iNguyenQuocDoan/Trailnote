@@ -88,6 +88,9 @@ enum Cmd {
     },
     /// Show notes in .memory/ that have the same content
     Dupes,
+    /// Report broken links, repeated or unknown entry numbers, pull requests still called
+    /// unmerged and an outdated index. Changes nothing; fails if there is a problem
+    Check,
     /// Rebuild .memory/INDEX.md and the AGENTS.md section
     Sync {
         /// Every registered project, for example after updating trailnote
@@ -343,6 +346,17 @@ fn run(cmd: Cmd, ws: Workspace) -> Result<()> {
             }
             for group in groups {
                 println!("same content: {}", group.join(", "));
+            }
+        }
+        Cmd::Check => {
+            let problems = ws.check()?;
+            for p in &problems {
+                println!("{}:{}  {}", p.id, p.line, p.fault);
+            }
+            match problems.len() {
+                0 => println!("no problems"),
+                1 => bail!("1 problem"),
+                n => bail!("{n} problems"),
             }
         }
         Cmd::Sync { .. } => {

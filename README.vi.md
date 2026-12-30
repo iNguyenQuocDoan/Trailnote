@@ -51,8 +51,9 @@ App có tiếng Anh và tiếng Việt, mở bằng ngôn ngữ của máy, đ�
 - **Thêm dự án…** chọn thư mục dự án. Trailnote tạo `.memory/` và thêm mục hướng dẫn vào `AGENTS.md`.
 - **Nhập file** / **Nhập thư mục** chọn file `.md`, có thể gán phân loại và tag. Sau khi nhập, app báo rõ file nào đã nhập, file nào bị bỏ qua vì trùng nội dung hay trùng tên. File trùng tên có thể nhập lại dưới tên mới bằng một nút bấm.
 - Bấm vào ghi chú để xem và sửa. `Ctrl+S` để lưu. Nếu file đã bị sửa ở nơi khác (bởi agent, editor khác) kể từ lúc mở, app không lưu đè mà cho mở bản trên ổ đĩa.
-- Cột trái lọc theo phân loại và tag. Ô tìm kiếm tìm ghi chú chứa đủ mọi từ.
+- Cột trái lọc theo phân loại và tag. Ô tìm kiếm tìm ghi chú chứa đủ mọi từ, gõ không dấu cũng được.
 - **Tìm trùng lặp** liệt kê các ghi chú có nội dung giống nhau.
+- **Kiểm tra ghi chú** báo link hỏng, số mục bị trùng và các lỗi khác mà `trailnote check` tìm được.
 - **Mẫu cho dự án mới**: thêm dự án chưa có `.memory/` thì app hỏi dự án để viết code, viết khoá luận hay cả hai, rồi chép ghi chú của mẫu tương ứng. Mẫu cho khoá luận có `THESIS`, `SOURCES`, `WRITING`, `FEEDBACK`, `STATUS`. Mẫu cho code lần đầu có sẵn 9 file: `ARCHITECTURE` và `DECISIONS` (SA), `REQUIREMENTS` (BA), `TESTING` và `EDGE_CASES` (QA), `CONVENTIONS` (quy ước riêng của dự án), `KNOWN_ISSUES` (lỗi đã gặp), `STATUS` (tiến độ), `RULES` (quy tắc làm việc của bạn, không chép vào dự án). Sửa, thêm, xoá tuỳ ý.
 - **Kết nối Claude Code** thêm dòng `@AGENTS.md` và `@.memory/INDEX.md` vào `CLAUDE.md` của dự án đang mở. Nút **Kết nối RULES.md với Claude Code** trong phần mẫu thêm `RULES.md` vào `CLAUDE.md` của riêng bạn, dùng cho mọi dự án.
 - App theo dõi `.memory/` của dự án đang mở. Khi agent hoặc editor khác thêm, sửa, xoá file, danh sách và `INDEX.md` tự cập nhật.
@@ -154,9 +155,10 @@ my-project/
 | `trailnote list [--category C] [--tag T]` | Liệt kê ghi chú. |
 | `trailnote show NOTE` | In nội dung ghi chú. |
 | `trailnote edit NOTE` | Mở ghi chú bằng `$VISUAL` hoặc `$EDITOR`. Nếu không đặt thì dùng `notepad` trên Windows, `vi` trên hệ khác. |
-| `trailnote search WORD... [--category C]` | Tìm ghi chú chứa đủ mọi từ (không phân biệt hoa thường), in các dòng khớp nhất. Không có thì in các ghi chú gần nhất và từ còn thiếu. |
+| `trailnote search WORD... [--category C]` | Tìm ghi chú chứa đủ mọi từ (không phân biệt hoa thường, gõ không dấu cũng được), ghi chú khớp nhất lên trước. Không có thì in các ghi chú gần nhất và từ còn thiếu. |
 | `trailnote tag NOTE [--category C \| --clear-category] [--add T]... [--remove T]...` | Đổi category và tag. |
 | `trailnote dupes` | Liệt kê các ghi chú trong `.memory/` có nội dung giống nhau. |
+| `trailnote check` | Báo lỗi trong ghi chú theo dạng `note.md:dòng`: link hỏng, số mục như `ADR-001` dùng hai lần, `Superseded by` trỏ tới mục không có, pull request còn ghi "chưa merge" trong khi ghi chú khác ghi là đã merge, mục lục cũ. Không sửa gì. Có lỗi thì mã thoát khác 0, nên chạy được trong CI. |
 | `trailnote sync [--all]` | Tạo lại `INDEX.md` và mục trong `AGENTS.md`. Chạy sau khi sửa file bằng tay, hoặc khi git báo xung đột ở `INDEX.md`. `--all` làm cho mọi dự án đã đăng ký, ví dụ sau khi cập nhật Trailnote. |
 | `trailnote connect claude [--global]` | Thêm `@AGENTS.md` và `@.memory/INDEX.md` vào `CLAUDE.md` của dự án. Có `--global` thì thêm `RULES.md` của mẫu vào `CLAUDE.md` của riêng bạn. Chạy lại không sao. |
 | `trailnote mcp [--root PATH]` | Chạy MCP server qua stdio cho agent. |
@@ -240,7 +242,8 @@ cargo test
 ## Giới hạn hiện tại
 
 - Mỗi lệnh đọc lại toàn bộ `.memory/`. Với vài nghìn ghi chú vẫn nhanh. Nếu lớn hơn nhiều thì cần thêm index.
-- Tìm kiếm là so khớp chuỗi con, xếp ghi chú theo tên, không theo độ liên quan.
+- Tìm kiếm khớp theo từ, không theo nghĩa. Từ có tối đa ba chữ cái chỉ khớp ở đầu một từ: `ram` không ra `params`.
+- `trailnote check` không biết ghi chú còn đúng hay không. Với pull request, nó chỉ so các ghi chú với nhau, và chỉ hiểu các cách viết "chưa merge", "merge ngày 2026-12-29", hoặc danh sách dưới tiêu đề `Đã merge`, bằng tiếng Anh và tiếng Việt.
 - Trailnote không thấy được thay đổi mà chương trình khác ghi đúng vào khoảnh khắc giữa lúc đọc và lúc thay file.
 - Tiêu đề lấy từ dòng `# ` đầu tiên của thân file, nếu không có thì lấy tên file.
 

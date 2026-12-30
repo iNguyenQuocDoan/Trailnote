@@ -128,7 +128,7 @@ async function openProject(name, force = false) {
   state.note = null;
   if (!isTemplate) localStorage.setItem('project', name);
   $('search').value = '';
-  for (const id of ['search', 'new-note', 'import-files', 'import-folder', 'find-dupes']) $(id).disabled = false;
+  for (const id of ['search', 'new-note', 'import-files', 'import-folder', 'find-dupes', 'check']) $(id).disabled = false;
   const path = isTemplate ? await call('template_path', { template: name }) : state.projects.find((p) => p.name === name)?.path;
   $('project-path').textContent = path ?? '';
   $('sync').hidden = isTemplate;
@@ -165,7 +165,7 @@ function showNoProject() {
   $('filters').hidden = true;
   $('project-info').hidden = true;
   $('notes').replaceChildren();
-  for (const id of ['search', 'new-note', 'import-files', 'import-folder', 'find-dupes']) $(id).disabled = true;
+  for (const id of ['search', 'new-note', 'import-files', 'import-folder', 'find-dupes', 'check']) $(id).disabled = true;
   $('pane').replaceChildren(h('div', { class: 'view' },
     h('h1', {}, T.noProjectTitle),
     h('p', {}, T.noProjectText),
@@ -571,6 +571,25 @@ async function showDuplicates() {
   ));
 }
 
+async function showCheck() {
+  if (!(await confirmLeave())) return;
+  state.note = null;
+  renderNotes();
+  const problems = await call('check', { project: state.project });
+  const notes = [...new Set(problems.map((p) => p.id))];
+  $('pane').replaceChildren(h('div', { class: 'view report' },
+    h('h1', {}, T.checkTitle(problems.length)),
+    problems.length > 0 && h('p', {}, T.checkText),
+    notes.map((id) => [
+      // The index is not in the list of notes, so it cannot be opened.
+      h('h2', {}, state.notes.some((d) => d.id === id)
+        ? h('button', { class: 'quiet note-link', onclick: () => openNote(id) }, id)
+        : id),
+      h('ul', { class: 'sources' }, problems.filter((p) => p.id === id).map((p) => h('li', {}, T.problem(p)))),
+    ]),
+  ));
+}
+
 async function syncProject() {
   await call('sync', { project: state.project });
   say(T.synced, 'ok');
@@ -604,6 +623,7 @@ $('new-note').addEventListener('click', showNewNote);
 $('import-files').addEventListener('click', () => pickImport(false));
 $('import-folder').addEventListener('click', () => pickImport(true));
 $('find-dupes').addEventListener('click', showDuplicates);
+$('check').addEventListener('click', showCheck);
 $('open-template').addEventListener('click', () => openProject(TEMPLATE));
 $('open-thesis').addEventListener('click', () => openProject(THESIS_TEMPLATE));
 window.__TAURI__.event.listen('memory-changed', onMemoryChanged);

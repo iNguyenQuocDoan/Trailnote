@@ -118,11 +118,23 @@ Tên phân loại và tag không được chứa các ký tự `, [ ] { } : # " 
 
 ## Tìm kiếm
 
-Gõ vào ô **Tìm trong ghi chú**. Kết quả là những ghi chú chứa đủ mọi từ bạn gõ, không phân biệt hoa thường. Dưới mỗi kết quả có dòng khớp nhiều từ nhất. Tìm kiếm kết hợp được với bộ lọc phân loại ở cột trái.
+Gõ vào ô **Tìm trong ghi chú**. Kết quả là những ghi chú chứa đủ mọi từ bạn gõ, không phân biệt hoa thường, ghi chú khớp nhất lên trước. Gõ không dấu cũng được: `bo nho` tìm ra `bộ nhớ`. Dưới mỗi kết quả có dòng khớp nhiều từ nhất. Tìm kiếm kết hợp được với bộ lọc phân loại ở cột trái.
 
 ## Tìm ghi chú trùng lặp
 
 **Tìm trùng lặp** liệt kê các nhóm ghi chú có nội dung giống hệt nhau trong `.memory/`. Trailnote không tự xoá gì. Mở từng cái để quyết định giữ cái nào.
+
+## Kiểm tra ghi chú
+
+**Kiểm tra ghi chú** liệt kê những lỗi Trailnote nhìn ra được, kèm số dòng. Trailnote không sửa gì. Bấm tên ghi chú để mở.
+
+- Link tới file không có.
+- Hai mục trùng số, như `ISSUE-015`.
+- `Superseded by ADR-009` trong khi không có ADR-009.
+- Pull request ghi "chưa merge" ở một ghi chú, nhưng ghi chú khác ghi là đã merge.
+- `INDEX.md` không khớp với các ghi chú.
+
+Chữ trong khối code và trong `<!-- -->` được bỏ qua. Trailnote không tra gì trên mạng, nên ghi chú cũ theo kiểu khác thì không thấy được.
 
 ## Để agent dùng bộ nhớ
 
@@ -176,6 +188,7 @@ trailnote init --for thesis             # như trên, không hỏi
 trailnote import ~/notes --category api # nhập thư mục
 trailnote search token hết hạn          # tìm kiếm
 trailnote tag luong-dang-nhap --add security
+trailnote check                         # báo lỗi trong ghi chú
 trailnote sync                          # cập nhật INDEX.md và AGENTS.md
 trailnote sync --all                    # làm việc đó cho mọi dự án đã đăng ký
 ```
