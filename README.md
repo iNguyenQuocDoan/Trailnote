@@ -39,7 +39,7 @@ You can keep using CLAUDE.md. Trailnote covers what it does not:
 
 ## Install
 
-On Windows, download `trailnote-0.1.1-windows-x64.zip` from the [latest release](https://github.com/iNguyenQuocDoan/Trailnote/releases/latest). It holds `trailnote.exe` (the command and the MCP server) and `trailnote-app.exe` (the desktop app). Put `trailnote.exe` in a folder on your `PATH`.
+On Windows, download `trailnote-0.1.2-windows-x64.zip` from the [latest release](https://github.com/iNguyenQuocDoan/Trailnote/releases/latest). It holds `trailnote.exe` (the command and the MCP server) and `trailnote-app.exe` (the desktop app). Put `trailnote.exe` in a folder on your `PATH`.
 
 To build from source you need Rust 1.89 or newer.
 
@@ -91,7 +91,7 @@ Then run `trailnote connect claude` once in each project, so every session start
 
 ### Claude Desktop
 
-On Windows, download `trailnote-0.1.1-windows-x64.mcpb` from the [latest release](https://github.com/iNguyenQuocDoan/Trailnote/releases/latest) and open it with Claude Desktop. It asks for the project folder whose notes Claude should use. The extension carries its own `trailnote.exe`, so nothing else needs installing.
+On Windows, download `trailnote-0.1.2-windows-x64.mcpb` from the [latest release](https://github.com/iNguyenQuocDoan/Trailnote/releases/latest) and open it with Claude Desktop. It asks for the project folder whose notes Claude should use. The extension carries its own `trailnote.exe`, so nothing else needs installing.
 
 ### MCP only
 

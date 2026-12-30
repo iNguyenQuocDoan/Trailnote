@@ -10,7 +10,7 @@
       "name": "trailnote",
       "source": "./plugins/trailnote",
       "description": "Per-project memory kept as Markdown in .memory/, served to Claude over a local MCP server. No account, no cloud.",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "category": "productivity"
     }
   ]
