@@ -297,7 +297,7 @@ test('text typed while a category is applied is kept', async () => {
 const applyDetails = async (app) => {
   app.$('pane').querySelector('form').fire('submit');
   await settle();
-  return app.sent('classify').at(-1)?.change;
+  return structuredClone(app.sent('classify').at(-1)?.change); // out of the page's own realm, for deepEqual
 };
 
 test('a status and a day of checking are shown and changed', async () => {
@@ -320,6 +320,71 @@ test('changing a tag leaves the status and the day alone', async () => {
   const change = await applyDetails(app);
   assert.equal(change.status, null);
   assert.equal(change.last_verified, null);
+});
+
+test('details typed into the text and saved are not undone by the next tag', async () => {
+  const details = { 'A.md': { category: 'api', tags: ['a'] } };
+  const app = await start({ shop: { 'A.md': 'a' } }, details);
+  await app.click('notes', 'A.md');
+  app.type('with new frontmatter');
+  details['A.md'] = { category: 'db', tags: ['a', 'b'], status: 'outdated', last_verified: '2026-12-21' };
+  await app.click('save');
+  assert.equal(app.$('meta-status').value, 'outdated');
+  assert.equal(app.$('meta-verified').value, '2026-12-21');
+  assert.equal(app.$('meta-category').value, 'db');
+  app.$('meta-tags').value += ', c';
+  assert.deepEqual(await applyDetails(app), {
+    category: null, clear_category: false, add_tags: ['c'], remove_tags: [], status: null, last_verified: null,
+  });
+});
+
+test('details picked before saving the text are still picked afterwards', async () => {
+  const app = await start({ shop: { 'A.md': 'a' } });
+  await app.click('notes', 'A.md');
+  app.$('meta-status').value = 'outdated';
+  app.type('a2');
+  await app.click('save');
+  assert.equal((await applyDetails(app)).status, 'outdated');
+});
+
+test('details picked but not applied survive a change by an agent', async () => {
+  const notes = { 'A.md': 'old' };
+  const details = { 'A.md': { category: 'api', tags: ['a', 'b'] } };
+  const app = await start({ shop: notes }, details);
+  await app.click('notes', 'A.md');
+  app.$('meta-status').value = 'outdated';
+  app.$('meta-tags').value = 'a, mine';
+  notes['A.md'] = 'agent';
+  details['A.md'] = { category: 'db', tags: ['a', 'b', 'theirs'], last_verified: '2026-12-21' };
+  await app.agentChanged();
+  assert.equal(app.editor(), 'agent');
+  assert.equal(app.$('meta-status').value, 'outdated');
+  assert.equal(app.$('meta-category').value, 'db');
+  assert.deepEqual(await applyDetails(app), {
+    category: null, clear_category: false, add_tags: ['mine'], remove_tags: ['b'], status: 'outdated', last_verified: null,
+  });
+});
+
+test('details picked while others are applied are kept', async () => {
+  const details = { 'A.md': {} };
+  const app = await start({ shop: { 'A.md': 'a' } }, details);
+  await app.click('notes', 'A.md');
+  app.$('meta-status').value = 'outdated';
+  const release = app.hold('classify');
+  details['A.md'] = { status: 'outdated' };
+  await applyDetails(app);
+  app.$('meta-status').value = 'active';
+  await release();
+  assert.equal(app.$('meta-status').value, 'active');
+  assert.equal((await applyDetails(app)).status, 'active');
+});
+
+test('details picked for one note do not follow to the next', async () => {
+  const app = await start({ shop: { 'A.md': 'a', 'B.md': 'b' } });
+  await app.click('notes', 'A.md');
+  app.$('meta-status').value = 'outdated';
+  await app.click('notes', 'B.md');
+  assert.equal(app.$('meta-status').value, 'active');
 });
 
 test('the list names the status of notes that are not active', async () => {

@@ -173,8 +173,7 @@ async function onMemoryChanged() {
   try {
     const text = await invoke('read_note', { project: state.project, id });
     if (!untouched() || text === note.original) return;
-    state.note = { id, original: text, doc: state.notes.find((d) => d.id === id) ?? note.doc };
-    renderEditor();
+    showDiskVersion(text);
     say(T.changedElsewhere(id));
   } catch {
     if (!untouched()) return;
@@ -410,6 +409,7 @@ async function saveNote() {
       state.note = { id: doc.id, original: content, doc };
       // Update in place: re-rendering the textarea would move the caret.
       document.querySelector('.note-title').textContent = doc.title;
+      updateMeta(readMeta(), note.doc);
       $('save').disabled = !isDirty();
       $('save-state').className = 'save-state';
       $('save-state').textContent = isDirty() ? T.unsaved : '';
@@ -440,9 +440,49 @@ async function reloadNote() {
   const text = await call('read_note', { project: state.project, id });
   await loadNotes();
   if (state.note !== note || $('editor').value !== draft) return;
-  const doc = state.notes.find((d) => d.id === id) ?? note.doc;
-  state.note = { id, original: text, doc };
+  showDiskVersion(text);
+}
+
+function showDiskVersion(text) {
+  const { id, doc } = state.note;
+  const picked = readMeta();
+  state.note = { id, original: text, doc: state.notes.find((d) => d.id === id) ?? doc };
   renderEditor();
+  updateMeta(picked, doc);
+}
+
+// ---------- the note's details ----------
+
+const tagText = (text) => splitTags(text).join(', ');
+
+const metaOf = (doc) => ({
+  'meta-category': doc.category ?? '',
+  'meta-tags': tagText(doc.tags.join(',')),
+  'meta-status': doc.status,
+  'meta-verified': doc.last_verified ?? '',
+});
+
+const readMeta = () => ({
+  'meta-category': $('meta-category').value.trim(),
+  'meta-tags': tagText($('meta-tags').value),
+  'meta-status': $('meta-status').value,
+  'meta-verified': $('meta-verified').value,
+});
+
+// The note was `before` and is now `state.note.doc`: shows that, but keeps what was picked in
+// the form and not applied yet. A stale field would be sent as a change the user never made.
+function updateMeta(picked, before) {
+  const old = metaOf(before);
+  const now = metaOf(state.note.doc);
+  const next = {};
+  for (const id of Object.keys(now)) next[id] = picked[id] === old[id] ? now[id] : picked[id];
+  if (next['meta-tags'] !== now['meta-tags']) {
+    const mine = splitTags(picked['meta-tags']);
+    const theirs = state.note.doc.tags.filter((t) => mine.includes(t) || !before.tags.includes(t));
+    next['meta-tags'] = tagText([...theirs, ...mine.filter((t) => !before.tags.includes(t))].join(','));
+  }
+  const shown = readMeta();
+  for (const id of Object.keys(next)) if (next[id] !== shown[id]) $(id).value = next[id];
 }
 
 async function applyMeta() {
@@ -466,7 +506,7 @@ async function applyMeta() {
   };
   const labels = change.category || change.clear_category || change.add_tags.length || change.remove_tags.length;
   if (!labels && change.status === null && change.last_verified === null) return;
-  await call('classify', { project: state.project, id: doc.id, change });
+  note.doc = await call('classify', { project: state.project, id: doc.id, change });
   if (state.note === note && !isDirty()) await reloadNote();
   say(T.metaApplied, 'ok');
 }

@@ -437,3 +437,23 @@ Hai test `closing the window ...` trong `ui.test.mjs`. Test này không thấy �
 
 ### Prevention
 Các test `search_shows_the_part_of_a_long_line_*`, `read_section_lists_*`, `a_long_note_is_read_in_parts`.
+
+## ISSUE-021: form phân loại, tag, trạng thái trong app không theo kịp file
+
+- Date: 2026-12-31
+- Status: Resolved (có từ bản sau 0.1.2)
+- Severity: cao, đổi sai trạng thái ghi chú mà không báo
+- Affected: `trailnote-app` trên `main` từ `ea4bbcc` với trạng thái và ngày kiểm tra
+
+### Problem
+- Gõ `status: outdated` vào phần chữ, lưu, rồi thêm tag bằng form: trạng thái về lại `active`.
+- Chọn trạng thái trong form mà chưa bấm cập nhật, agent sửa file: lựa chọn mất.
+
+### Root Cause
+`applyMeta` so form với `state.note.doc`. `saveNote` thay `doc` mà không thay form, nên ô cũ bị coi là thay đổi của người dùng. `onMemoryChanged` và `reloadNote` thì dựng lại cả form từ `doc` mới.
+
+### Fix
+`updateMeta` trong `ui/app.js` chạy mỗi khi `doc` đổi. Ô chưa đụng tới thì theo file, ô đã chọn thì giữ. Tag được gộp: giữ tag agent vừa thêm, vẫn thêm và bỏ đúng tag người dùng đã sửa.
+
+### Prevention
+Các test `details ...` trong `ui.test.mjs`. Đã thử trên app thật ở Windows 11. Gán `updateMeta = () => {}` trong trang thì cả hai lỗi hiện lại.
