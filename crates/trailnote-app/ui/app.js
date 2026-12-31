@@ -90,6 +90,24 @@ async function confirmLeave() {
   });
 }
 
+// ---------- late answers ----------
+
+// The window stays usable while the app reads and writes files. Every move to another view takes
+// a number, so an answer that comes back late can tell that something else was opened since.
+let moves = 0;
+function newMove() {
+  const mine = ++moves;
+  return () => mine === moves;
+}
+
+// Empties the pane at once: text typed into a note that is no longer open could not be saved.
+function leaveNote() {
+  state.note = null;
+  if (state.project) renderNotes();
+  $('pane').replaceChildren();
+  return newMove();
+}
+
 // ---------- projects ----------
 
 async function loadProjects(select) {
@@ -121,15 +139,16 @@ async function openProject(name, force = false) {
   if (!force && name === state.project) return;
   if (!(await confirmLeave())) return;
   const isTemplate = name === TEMPLATE || name === THESIS_TEMPLATE;
+  const isLast = leaveNote();
   state.project = name;
   state.filter = null;
   state.query = '';
   state.results = null;
-  state.note = null;
   if (!isTemplate) localStorage.setItem('project', name);
   $('search').value = '';
   for (const id of ['search', 'new-note', 'import-files', 'import-folder', 'find-dupes', 'check']) $(id).disabled = false;
   const path = isTemplate ? await call('template_path', { template: name }) : state.projects.find((p) => p.name === name)?.path;
+  if (state.project !== name) return;
   $('project-path').textContent = path ?? '';
   $('sync').hidden = isTemplate;
   $('add-notes').hidden = isTemplate;
@@ -138,7 +157,8 @@ async function openProject(name, force = false) {
   $('project-info').hidden = false;
   renderProjects();
   await loadNotes();
-  showHome();
+  if (state.project !== name) return;
+  if (isLast()) showHome();
   await call('watch', { project: name });
 }
 
@@ -146,15 +166,18 @@ async function openProject(name, force = false) {
 async function onMemoryChanged() {
   if (!state.project) return;
   await loadNotes();
-  if (!state.note || isDirty() || !$('editor')) return;
-  const { id } = state.note;
+  const { note } = state;
+  if (!note || isDirty() || !$('editor')) return;
+  const { id } = note;
+  const untouched = () => state.note === note && !isDirty();
   try {
     const text = await invoke('read_note', { project: state.project, id });
-    if (text === state.note.original) return;
-    state.note = { id, original: text, doc: state.notes.find((d) => d.id === id) ?? state.note.doc };
+    if (!untouched() || text === note.original) return;
+    state.note = { id, original: text, doc: state.notes.find((d) => d.id === id) ?? note.doc };
     renderEditor();
     say(T.changedElsewhere(id));
   } catch {
+    if (!untouched()) return;
     say(T.goneElsewhere(id), 'error');
     showHome();
   }
@@ -189,8 +212,7 @@ async function addProject() {
 // missing ones to the open project.
 async function showKindForm(path, isNew) {
   if (!(await confirmLeave())) return;
-  state.note = null;
-  if (state.project) renderNotes();
+  leaveNote();
   const kind = (value, text) => h('label', { class: 'check' },
     h('input', { type: 'radio', name: 'kind', value, required: true }), text);
   $('pane').replaceChildren(h('form', {
@@ -234,10 +256,19 @@ async function forgetProject() {
 // ---------- notes list ----------
 
 async function loadNotes() {
-  state.notes = await call('notes', { project: state.project });
-  state.results = state.query ? await call('search', { project: state.project, query: state.query }) : null;
+  const { project } = state;
+  const notes = await call('notes', { project });
+  if (state.project !== project) return;
+  state.notes = notes;
+  await findMatches();
   renderFilters();
   renderNotes();
+}
+
+async function findMatches() {
+  const { project, query } = state;
+  const results = query ? await call('search', { project, query }) : null;
+  if (state.project === project && state.query === query) state.results = results;
 }
 
 function matchesFilter(doc) {
@@ -307,7 +338,7 @@ $('search').addEventListener('input', (e) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(async () => {
     state.query = e.target.value.trim();
-    state.results = state.query ? await call('search', { project: state.project, query: state.query }) : null;
+    await findMatches();
     renderNotes();
   }, 200);
 });
@@ -315,9 +346,13 @@ $('search').addEventListener('input', (e) => {
 // ---------- editor ----------
 
 async function openNote(id) {
+  const isLast = newMove();
   if (state.note?.id === id && $('editor')) return;
   if (!(await confirmLeave())) return;
+  const draft = $('editor')?.value;
   const text = await call('read_note', { project: state.project, id });
+  if (!isLast()) return;
+  if ($('editor')?.value !== draft && !(await confirmLeave())) return;
   const doc = state.notes.find((d) => d.id === id) ?? { id, title: id, category: null, tags: [] };
   state.note = { id, original: text, doc };
   renderNotes();
@@ -355,22 +390,29 @@ function renderEditor() {
 }
 
 async function saveNote() {
-  if (!isDirty()) return;
-  const content = fromEditor($('editor').value, state.note.original);
+  const { note } = state;
+  // A second save before the first ends would take the first one for someone else's change.
+  if (!isDirty() || note.saving) return;
+  note.saving = true;
+  const content = fromEditor($('editor').value, note.original);
   try {
     const doc = await invoke('save_note', {
-      project: state.project, id: state.note.id, expected: state.note.original, content,
+      project: state.project, id: note.id, expected: note.original, content,
     });
-    state.note = { id: doc.id, original: content, doc };
-    // Update in place: re-rendering the textarea would move the caret.
-    document.querySelector('.note-title').textContent = doc.title;
-    $('save').disabled = !isDirty();
-    $('save-state').className = 'save-state';
-    $('save-state').textContent = isDirty() ? T.unsaved : '';
+    if (state.note === note) {
+      state.note = { id: doc.id, original: content, doc };
+      // Update in place: re-rendering the textarea would move the caret.
+      document.querySelector('.note-title').textContent = doc.title;
+      $('save').disabled = !isDirty();
+      $('save-state').className = 'save-state';
+      $('save-state').textContent = isDirty() ? T.unsaved : '';
+    }
     await loadNotes();
     say(T.saved, 'ok');
   } catch (err) {
+    note.saving = false;
     say(String(err), 'error');
+    if (state.note !== note) return;
     const saveState = $('save-state');
     saveState.className = 'save-state error';
     if (String(err).includes('changed outside')) {
@@ -385,10 +427,13 @@ async function saveNote() {
 }
 
 async function reloadNote() {
-  const id = state.note.id;
+  const { note } = state;
+  const { id } = note;
+  const draft = $('editor').value;
   const text = await call('read_note', { project: state.project, id });
   await loadNotes();
-  const doc = state.notes.find((d) => d.id === id) ?? state.note.doc;
+  if (state.note !== note || $('editor').value !== draft) return;
+  const doc = state.notes.find((d) => d.id === id) ?? note.doc;
   state.note = { id, original: text, doc };
   renderEditor();
 }
@@ -398,7 +443,8 @@ async function applyMeta() {
     say(T.saveFirst, 'error');
     return;
   }
-  const { doc } = state.note;
+  const { note } = state;
+  const { doc } = note;
   const category = $('meta-category').value.trim();
   const tags = splitTags($('meta-tags').value);
   const change = {
@@ -409,7 +455,7 @@ async function applyMeta() {
   };
   if (!change.category && !change.clear_category && !change.add_tags.length && !change.remove_tags.length) return;
   await call('classify', { project: state.project, id: doc.id, change });
-  await reloadNote();
+  if (state.note === note && !isDirty()) await reloadNote();
   say(T.metaApplied, 'ok');
 }
 
@@ -455,19 +501,21 @@ function showHome() {
 
 async function showNewNote() {
   if (!(await confirmLeave())) return;
-  state.note = null;
-  renderNotes();
+  leaveNote();
   const name = h('input', { type: 'text', id: 'new-name', placeholder: T.newNoteExample, required: true });
   $('pane').replaceChildren(h('form', {
     class: 'view',
     onsubmit: async (e) => {
       e.preventDefault();
       const id = name.value.trim();
+      const isLast = newMove();
       const title = id.split(/[\\/]/).pop().replace(/\.md$/i, '');
       const doc = await call('create_note', { project: state.project, id, content: `# ${title}\n\n` });
       await loadNotes();
-      await openNote(doc.id);
-      $('editor').focus();
+      if (isLast()) {
+        await openNote(doc.id);
+        $('editor')?.focus();
+      }
       say(T.noteCreated(doc.id), 'ok');
     },
   },
@@ -489,8 +537,7 @@ async function pickImport(folder) {
 }
 
 function showImportForm(paths, folder) {
-  state.note = null;
-  renderNotes();
+  leaveNote();
   const category = h('input', { type: 'text', value: state.filter?.kind === 'category' ? state.filter.value : '' });
   const tags = h('input', { type: 'text', placeholder: T.commaSeparated });
   const keepBoth = h('input', { type: 'checkbox', id: 'keep-both' });
@@ -520,9 +567,11 @@ function showImportForm(paths, folder) {
 }
 
 async function runImport(paths, options) {
+  const isLast = newMove();
   const outcomes = await call('import', { project: state.project, paths, options });
   await loadNotes();
-  showImportReport(outcomes, options);
+  if (isLast()) showImportReport(outcomes, options);
+  else say(T.importedTitle(outcomes.filter((o) => o.kind === 'imported').length), 'ok');
 }
 
 function showImportReport(outcomes, options) {
@@ -557,9 +606,9 @@ function showImportReport(outcomes, options) {
 
 async function showDuplicates() {
   if (!(await confirmLeave())) return;
-  state.note = null;
-  renderNotes();
+  const isLast = leaveNote();
   const groups = await call('duplicates', { project: state.project });
+  if (!isLast()) return;
   $('pane').replaceChildren(h('div', { class: 'view report' },
     h('h1', {}, T.duplicatesTitle(groups.length)),
     groups.length > 0 && h('p', {}, T.duplicatesText),
@@ -573,9 +622,9 @@ async function showDuplicates() {
 
 async function showCheck() {
   if (!(await confirmLeave())) return;
-  state.note = null;
-  renderNotes();
+  const isLast = leaveNote();
   const problems = await call('check', { project: state.project });
+  if (!isLast()) return;
   const notes = [...new Set(problems.map((p) => p.id))];
   $('pane').replaceChildren(h('div', { class: 'view report' },
     h('h1', {}, T.checkTitle(problems.length)),
