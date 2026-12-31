@@ -274,6 +274,16 @@ mod tests {
         let list = server.handle(&json!({ "jsonrpc": "2.0", "id": "a", "method": "tools/list" })).unwrap();
         let names: Vec<_> = list["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].clone()).collect();
         assert_eq!(names, ["list_notes", "search_notes", "read_note", "create_note", "edit_note"]);
+        let documents = [
+            ("README.md", include_str!("../../../README.md")),
+            ("README.vi.md", include_str!("../../../README.vi.md")),
+            ("mcpb/manifest.json", include_str!("../../../mcpb/manifest.json")),
+        ];
+        for (file, text) in documents {
+            for name in &names {
+                assert!(text.contains(name.as_str().unwrap()), "{file} does not name {name}");
+            }
+        }
         for tool in list["result"]["tools"].as_array().unwrap() {
             let read_only = !["create_note", "edit_note"].contains(&tool["name"].as_str().unwrap());
             assert_eq!(tool["annotations"]["readOnlyHint"], read_only);
