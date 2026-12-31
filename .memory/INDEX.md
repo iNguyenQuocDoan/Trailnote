@@ -21,6 +21,7 @@
 ## quy ước
 
 - [Project Conventions](<CONVENTIONS.md>)
+- [Phát hành](<RELEASING.md>)
 
 ## quyết định
 

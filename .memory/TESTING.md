@@ -39,4 +39,5 @@ category: kiểm thử
 
 ## Known Gaps
 - `ui.test.mjs` không kiểm tra bố cục, CSS và phần Rust của app. Thử tay: chạy `target/debug/trailnote-app.exe` rồi bấm. Script click và chụp màn hình từng dùng không còn trên máy.
-- Mới chỉ thử trên Windows 11.
+- App mới chỉ thử trên Windows 11. Hộp thoại chọn thư mục của hệ điều hành mới được giả lập, chưa thử thật.
+- Plugin thử bằng `claude -p --plugin-dir plugins/trailnote` trong một dự án tạm.
