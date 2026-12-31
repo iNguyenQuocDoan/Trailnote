@@ -7,8 +7,8 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
 use crate::check::{self, Fault, Problem};
-use crate::words::{Text, normalized};
-use crate::{agents, files, frontmatter};
+use crate::words::{Text, bare_word, normalized};
+use crate::{agents, files, frontmatter, sections};
 
 pub const MEMORY_DIR: &str = ".memory";
 /// Generated list of notes inside `.memory/`; reserved, not a note itself.
@@ -50,8 +50,9 @@ pub struct SearchResult {
     pub doc: Doc,
     /// Words of the query that this note does not have. Only filled when no note has them all.
     pub missing: Vec<String>,
-    /// Matching lines as (line number from 1, trimmed text), those with the most words first.
-    pub lines: Vec<(usize, String)>,
+    /// Matching lines as (line number from 1, trimmed text, heading), those with the most words first.
+    /// The heading is the closest one above the line that [`Workspace::read_section`] can find by its text.
+    pub lines: Vec<(usize, String, Option<String>)>,
 }
 
 #[derive(Debug, Default, Clone, Deserialize)]
@@ -167,6 +168,12 @@ impl Workspace {
     pub fn read(&self, id: &str) -> Result<String> {
         let path = self.path_of(id)?;
         fs::read_to_string(&path).with_context(|| format!("cannot read note {id:?}"))
+    }
+
+    /// One heading of a note with everything under it, exactly as written.
+    /// `heading` is its text, or words that only one heading has.
+    pub fn read_section(&self, id: &str, heading: &str) -> Result<String> {
+        sections::section(id, &self.read(id)?, heading).map(str::to_string)
     }
 
     pub fn docs(&self) -> Result<Vec<Doc>> {
@@ -371,8 +378,13 @@ impl Workspace {
                 text.lines().enumerate().map(|(i, line)| (hits(line), i + 1, line)).filter(|l| l.0 > 0).collect();
             lines.sort_by_key(|l| std::cmp::Reverse(l.0));
             let best = lines.first().map_or(0, |l| l.0);
-            let lines = lines.into_iter().map(|(_, number, line)| (number, line.trim().to_string())).collect();
-            results.push((best, SearchResult { doc: doc_from(&id, &text), missing, lines }));
+            let doc = doc_from(&id, &text);
+            let headings = sections::headings(&text);
+            let lines = lines
+                .into_iter()
+                .map(|(_, n, line)| (n, line.trim().to_string(), sections::above(&headings, n - 1, &doc.title)))
+                .collect();
+            results.push((best, SearchResult { doc, missing, lines }));
         }
         let fewest = results.iter().map(|(_, r)| r.missing.len()).min().unwrap_or(0);
         results.retain(|(_, r)| r.missing.len() == fewest);
@@ -460,15 +472,6 @@ impl Workspace {
         notes.sort();
         Ok(notes)
     }
-}
-
-/// A word of a query without the quotes, brackets and sentence marks around it. `.env` and `#12` stay.
-fn bare_word(word: &str) -> &str {
-    const AROUND: &str = "\"'`“”‘’«»()[]{}<>";
-    let bare = word
-        .trim_start_matches(|c| AROUND.contains(c))
-        .trim_end_matches(|c| AROUND.contains(c) || ".,;:!?…".contains(c));
-    if bare.is_empty() { word } else { bare }
 }
 
 fn doc_from(id: &str, text: &str) -> Doc {
@@ -801,7 +804,7 @@ mod tests {
         let results = ws.search("TOKEN expires").unwrap();
         assert_eq!(results.len(), 1);
         assert_eq!(results[0].doc.id, "a.md");
-        assert_eq!(results[0].lines, [(2, "Token expires after 1h".to_string())]);
+        assert_eq!(results[0].lines, [(2, "Token expires after 1h".to_string(), None)]);
         assert_eq!(ws.search("token").unwrap().len(), 2);
         assert!(ws.search("  ").is_err());
     }
@@ -932,7 +935,7 @@ mod tests {
     fn search_shows_the_best_lines_first() {
         let (_dir, ws) = setup();
         ws.create("a", "cargo\ncargo\nbuild\nthe cargo build fails\n").unwrap();
-        let lines: Vec<_> = ws.search("cargo build").unwrap()[0].lines.iter().map(|(n, _)| *n).collect();
+        let lines: Vec<_> = ws.search("cargo build").unwrap()[0].lines.iter().map(|(n, ..)| *n).collect();
         assert_eq!(lines, [4, 1, 2, 3]);
     }
 
@@ -945,6 +948,72 @@ mod tests {
         let ids = |query| ws.search(query).unwrap().into_iter().map(|r| r.doc.id).collect::<Vec<_>>();
         assert_eq!(ids("hết RAM"), ["b.md", "a.md"]);
         assert_eq!(ids("may het ram"), ["b.md"]);
+    }
+
+    const ISSUES: &str = "---\ncategory: bugs\n---\n# Known Issues\n\n<!-- Copy this:\n## ISSUE-001: Name\n-->\n\n\
+        ## ISSUE-001: Hết bộ nhớ\n\n### Fix\nOne at a time.\n\n```\n## not a heading\n```\n\n\
+        ## ISSUE-002: Use `target`\n\n### Fix\nStop the server.\n\n## ISSUE-010: Last\nno newline";
+
+    #[test]
+    fn read_section_returns_a_heading_and_all_under_it() {
+        let (_dir, ws) = setup();
+        ws.create("bugs", ISSUES).unwrap();
+        let read = |heading: &str| ws.read_section("bugs", heading).unwrap();
+        let first = "## ISSUE-001: Hết bộ nhớ\n\n### Fix\nOne at a time.\n\n```\n## not a heading\n```\n\n";
+        for heading in ["ISSUE-001: Hết bộ nhớ", "## ISSUE-001: Hết bộ nhớ", "issue-001", "ISSUE-001:", "bo nho"] {
+            assert_eq!(read(heading), first, "{heading}");
+        }
+        assert_eq!(read("ISSUE-002: Use `target`"), "## ISSUE-002: Use `target`\n\n### Fix\nStop the server.\n\n");
+        assert_eq!(read("ISSUE-010"), "## ISSUE-010: Last\nno newline");
+        assert_eq!(read("Known Issues"), &ISSUES[ISSUES.find("# Known").unwrap()..]);
+    }
+
+    #[test]
+    fn read_section_prefers_the_exact_heading() {
+        let (_dir, ws) = setup();
+        ws.create("a", "# A\n## Fix the build\none\n## Fix\ntwo\n").unwrap();
+        assert_eq!(ws.read_section("a", "fix").unwrap(), "## Fix\ntwo\n");
+    }
+
+    #[test]
+    fn read_section_keeps_crlf_so_the_passage_can_be_edited() {
+        let (_dir, ws) = setup();
+        write(&ws.memory_dir().join("a.md"), "---\r\ntags: [x]\r\n---\r\n# A\r\n## One\r\nold\r\n## Two\r\nold\r\n");
+        let section = ws.read_section("a", "Two").unwrap();
+        assert_eq!(section, "## Two\r\nold\r\n");
+        ws.edit("a", &section, "## Two\nnew\n").unwrap();
+        assert!(ws.read("a").unwrap().ends_with("## One\r\nold\r\n## Two\r\nnew\r\n"));
+    }
+
+    #[test]
+    fn read_section_lists_the_headings_when_it_cannot_choose() {
+        let (_dir, ws) = setup();
+        ws.create("bugs", ISSUES).unwrap();
+        ws.create("plain", "no headings\n").unwrap();
+        let error = |id: &str, heading: &str| ws.read_section(id, heading).unwrap_err().to_string();
+        let all = "# Known Issues\n## ISSUE-001: Hết bộ nhớ\n### Fix\n## ISSUE-002: Use `target`\n### Fix\n## ISSUE-010: Last";
+        assert_eq!(error("bugs", "kafka"), format!("no heading of bugs matches \"kafka\". Its headings:\n{all}"));
+        assert_eq!(error("bugs", "Fix"), format!("2 headings of bugs match \"Fix\"; ask for the one above it. Its headings:\n{all}"));
+        assert!(error("plain", "x").contains("plain has no headings"));
+        assert!(error("gone", "x").contains("cannot read note"));
+    }
+
+    #[test]
+    fn search_names_a_heading_that_can_be_read() {
+        let (_dir, ws) = setup();
+        ws.create("bugs", ISSUES).unwrap();
+        let under = |query: &str| ws.search(query).unwrap()[0].lines[0].2.clone();
+        // "Fix" is there twice, so it would not lead to one section.
+        assert_eq!(under("stop server").as_deref(), Some("ISSUE-002: Use `target`"));
+        assert_eq!(under("newline").as_deref(), Some("ISSUE-010: Last"));
+        // The title of the note is the whole note.
+        assert_eq!(under("ISSUE-010"), None);
+        assert_eq!(under("bugs"), None);
+        for r in ws.search("ISSUE").unwrap().iter().chain(&ws.search("fix").unwrap()) {
+            for heading in r.lines.iter().filter_map(|l| l.2.as_deref()) {
+                ws.read_section(&r.doc.id, heading).unwrap();
+            }
+        }
     }
 
     #[test]

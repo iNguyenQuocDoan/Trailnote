@@ -30,6 +30,15 @@ impl Text {
     }
 }
 
+/// A word of a query without the quotes, brackets and sentence marks around it. `.env` and `#12` stay.
+pub(crate) fn bare_word(word: &str) -> &str {
+    const AROUND: &str = "\"'`“”‘’«»()[]{}<>";
+    let bare = word
+        .trim_start_matches(|c| AROUND.contains(c))
+        .trim_end_matches(|c| AROUND.contains(c) || ".,;:!?…".contains(c));
+    if bare.is_empty() { word } else { bare }
+}
+
 /// Letters and digits of scripts that put spaces between words.
 fn is_latin(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '\u{c0}'..='\u{24f}' | '\u{1e00}'..='\u{1eff}')

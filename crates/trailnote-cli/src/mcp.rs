@@ -11,6 +11,9 @@ use serde_json::{Value, json};
 /// Protocol versions this server can speak; tools work the same in all of them.
 const PROTOCOLS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
+/// Notes shown for one search. Everything a tool returns fills the agent's context.
+const SEARCH_NOTES: usize = 10;
+
 pub fn serve(root: PathBuf) -> Result<()> {
     let server = Server { root };
     let mut out = io::stdout().lock();
@@ -52,7 +55,7 @@ impl Server {
                     "protocolVersion": version,
                     "capabilities": { "tools": {} },
                     "serverInfo": { "name": "trailnote", "version": env!("CARGO_PKG_VERSION") },
-                    "instructions": format!("Long-term notes for this project. {folder} Call list_notes or search_notes first, then read_note only for notes that matter to the task. Save new knowledge with create_note and keep existing notes true with edit_note. Within approved work this needs no permission; ask the user first only if the change itself is a requirement, business rule, architecture, decision or working rule they have not approved."),
+                    "instructions": format!("Long-term notes for this project. {folder} Call list_notes or search_notes first, then read_note only for notes that matter to the task, with `heading` when one section is enough. Save new knowledge with create_note and keep existing notes true with edit_note. Within approved work this needs no permission; ask the user first only if the change itself is a requirement, business rule, architecture, decision or working rule they have not approved."),
                 })
             }
             "ping" => json!({}),
@@ -99,16 +102,35 @@ impl Server {
                 let note = if missing.is_empty() { "" } else { "No note contains all of those words. The closest:\n" };
                 let blocks: Vec<String> = results
                     .iter()
+                    .take(SEARCH_NOTES)
                     .map(|r| {
-                        let lines: Vec<String> =
-                            r.lines.iter().take(5).map(|(n, l)| format!("  line {n}: {l}")).collect();
+                        let mut shown: Vec<_> = r.lines.iter().take(5).collect();
+                        // Lines under one heading go together, so it is named once.
+                        shown.sort_by_key(|(_, _, heading)| r.lines.iter().position(|l| l.2 == *heading));
+                        let mut lines = Vec::new();
+                        let mut last = &None;
+                        for (n, line, heading) in shown {
+                            if let Some(heading) = heading.as_ref().filter(|_| heading != last) {
+                                lines.push(format!("  heading: {heading}"));
+                            }
+                            let indent = if heading.is_some() { "    " } else { "  " };
+                            lines.push(format!("{indent}line {n}: {line}"));
+                            last = heading;
+                        }
                         let missing = if r.missing.is_empty() { String::new() } else { format!(" [without: {}]", r.missing.join(", ")) };
                         format!("{}{missing}\n{}", describe(&r.doc), lines.join("\n"))
                     })
                     .collect();
-                Ok(format!("{note}{}", blocks.join("\n")))
+                let more = match results.len().saturating_sub(SEARCH_NOTES) {
+                    0 => String::new(),
+                    n => format!("\n{n} more notes match. Add a word to narrow the search."),
+                };
+                Ok(format!("{note}{}{more}", blocks.join("\n")))
             }
-            "read_note" => ws.read(required("id")?),
+            "read_note" => match text("heading") {
+                Some(heading) => ws.read_section(required("id")?, heading),
+                None => ws.read(required("id")?),
+            },
             "create_note" => {
                 let id = required("id")?;
                 let content = args["content"].as_str().context("missing argument `content`")?;
@@ -181,7 +203,7 @@ fn tools() -> Value {
         },
         {
             "name": "search_notes",
-            "description": "Find notes that contain every word of the query (case-insensitive), or the closest ones if none does. Returns the best matching lines.",
+            "description": "Find notes that contain every word of the query (case-insensitive), or the closest ones if none does. Returns the best matching lines and the heading they are under, which read_note takes as `heading`.",
             "inputSchema": {
                 "type": "object",
                 "properties": { "query": string("Words to look for") },
@@ -191,10 +213,13 @@ fn tools() -> Value {
         },
         {
             "name": "read_note",
-            "description": "Read the full text of one note.",
+            "description": "Read one note, or only the section under one of its headings.",
             "inputSchema": {
                 "type": "object",
-                "properties": { "id": string("Note id from list_notes or search_notes, e.g. backend/auth.md") },
+                "properties": {
+                    "id": string("Note id from list_notes or search_notes, e.g. backend/auth.md"),
+                    "heading": string("Optional: only this heading and what is under it. Its text, or words that only one heading has, e.g. ISSUE-012"),
+                },
                 "required": ["id"],
             },
             "annotations": read_only,
@@ -328,6 +353,48 @@ mod tests {
         let bad = call(&server, "read_note", json!({ "id": "../secret" }));
         assert_eq!(bad["isError"], true);
         assert_eq!(call(&server, "search_notes", json!({}))["isError"], true);
+    }
+
+    #[test]
+    fn a_search_leads_to_one_section() {
+        let (_dir, server) = server();
+        call(&server, "create_note", json!({ "id": "bugs", "content":
+            "# Bugs\nserver list\n## BUG-1: \"Port\" is C:\\x\nThe server hangs.\nRestart the server.\n## BUG-2: Disk\nThe server is full.\n" }));
+        assert_eq!(
+            text(&call(&server, "search_notes", json!({ "query": "server" }))),
+            "bugs.md: Bugs\n  line 2: server list\n  heading: BUG-1: \"Port\" is C:\\x\n    line 4: The server hangs.\n    \
+             line 5: Restart the server.\n  heading: BUG-2: Disk\n    line 7: The server is full."
+        );
+        let section = call(&server, "read_note", json!({ "id": "bugs", "heading": "BUG-1: \"Port\" is C:\\x" }));
+        assert_eq!(text(&section), "## BUG-1: \"Port\" is C:\\x\nThe server hangs.\nRestart the server.\n");
+        assert_eq!(call(&server, "read_note", json!({ "id": "bugs", "heading": "BUG-3" }))["isError"], true);
+        assert!(text(&call(&server, "read_note", json!({ "id": "bugs", "heading": " " }))).starts_with("# Bugs"));
+    }
+
+    #[test]
+    fn a_search_names_each_heading_once() {
+        let (_dir, server) = server();
+        call(&server, "create_note", json!({ "id": "a", "content": "# A\n## One\nport\nport in use\n## Two\nuse a port\n" }));
+        assert_eq!(
+            text(&call(&server, "search_notes", json!({ "query": "port use" }))),
+            "a.md: A\n  heading: One\n    line 4: port in use\n    line 3: port\n  heading: Two\n    line 6: use a port"
+        );
+    }
+
+    #[test]
+    fn a_search_shows_ten_notes_at_most() {
+        let (_dir, server) = server();
+        let search = || text(&call(&server, "search_notes", json!({ "query": "redis" }))).to_string();
+        for n in 0..10 {
+            call(&server, "create_note", json!({ "id": format!("n{n}"), "content": "redis\n" }));
+        }
+        assert_eq!(search().matches(".md: ").count(), 10);
+        assert!(!search().contains("more"));
+        for n in 10..12 {
+            call(&server, "create_note", json!({ "id": format!("n{n}"), "content": "redis\n" }));
+        }
+        assert_eq!(search().matches(".md: ").count(), 10);
+        assert!(search().ends_with("\n2 more notes match. Add a word to narrow the search."));
     }
 
     #[test]

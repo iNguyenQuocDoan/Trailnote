@@ -166,7 +166,7 @@ Khi app không mở, `INDEX.md` không tự cập nhật. Sau khi sửa file b�
 
 ### Cho agent gọi thẳng Trailnote (MCP)
 
-Thay vì tự đọc file, agent có thể dùng Trailnote như một công cụ qua MCP. Khi đó agent có 5 việc: xem danh sách ghi chú, tìm kiếm, đọc một ghi chú, tạo ghi chú mới, và thay một đoạn trong ghi chú. Agent không xoá hay đổi tên được ghi chú qua đường này. Nếu đoạn cần thay không còn vì nơi khác đã sửa, Trailnote không ghi gì và báo agent đọc lại. Nếu nội dung có vẻ chứa API key, token, private key hay mật khẩu (trong URL, hoặc gán cho biến như `DB_PASSWORD`), Trailnote từ chối lưu và báo dòng nào. Agent cần ghi tên biến môi trường thay cho giá trị thật.
+Thay vì tự đọc file, agent có thể dùng Trailnote như một công cụ qua MCP. Khi đó agent có 5 việc: xem danh sách ghi chú, tìm kiếm, đọc một ghi chú hoặc một mục của nó, tạo ghi chú mới, và thay một đoạn trong ghi chú. Agent không xoá hay đổi tên được ghi chú qua đường này. Nếu đoạn cần thay không còn vì nơi khác đã sửa, Trailnote không ghi gì và báo agent đọc lại. Nếu nội dung có vẻ chứa API key, token, private key hay mật khẩu (trong URL, hoặc gán cho biến như `DB_PASSWORD`), Trailnote từ chối lưu và báo dòng nào. Agent cần ghi tên biến môi trường thay cho giá trị thật.
 
 Cần cài lệnh `trailnote` trước (xem [README](../README.vi.md#dòng-lệnh)). Sau đó, với Claude Code, chạy trong thư mục dự án:
 

@@ -166,7 +166,7 @@ While a project is open, the app watches its `.memory/` folder. When an agent or
 
 ### Let agents call Trailnote directly (MCP)
 
-Instead of reading the files, an agent can use Trailnote as a tool over MCP. It can list notes, search, read a note, create a note and replace one passage of a note. It cannot delete or rename notes this way. If the passage is no longer there because someone else changed it, nothing is written and the agent is told to read the note again. If the text looks like it holds an API key, a token, a private key or a password (in a URL, or given to a variable such as `DB_PASSWORD`), Trailnote refuses to save it and names the line.
+Instead of reading the files, an agent can use Trailnote as a tool over MCP. It can list notes, search, read a note or one section of it, create a note and replace one passage of a note. It cannot delete or rename notes this way. If the passage is no longer there because someone else changed it, nothing is written and the agent is told to read the note again. If the text looks like it holds an API key, a token, a private key or a password (in a URL, or given to a variable such as `DB_PASSWORD`), Trailnote refuses to save it and names the line.
 
 Install the `trailnote` command first, then see [Connect an agent over MCP](../README.md#connect-an-agent-over-mcp) for Claude Code, Claude Desktop, Cursor and Codex.
 

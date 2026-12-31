@@ -324,7 +324,7 @@ fn run(cmd: Cmd, ws: Workspace) -> Result<()> {
                 if !r.missing.is_empty() {
                     println!("    without: {}", r.missing.join(", "));
                 }
-                for (line, text) in r.lines.iter().take(5) {
+                for (line, text, _) in r.lines.iter().take(5) {
                     println!("    {line}: {text}");
                 }
                 if r.lines.len() > 5 {

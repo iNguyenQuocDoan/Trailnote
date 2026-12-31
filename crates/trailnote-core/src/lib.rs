@@ -11,6 +11,7 @@ mod files;
 pub mod frontmatter;
 pub mod registry;
 pub mod secrets;
+mod sections;
 mod words;
 mod workspace;
 

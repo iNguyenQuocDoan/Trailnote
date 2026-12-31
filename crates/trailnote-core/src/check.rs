@@ -169,7 +169,7 @@ fn visible_part(line: &str, in_comment: &mut bool) -> String {
     }
 }
 
-fn heading(line: &str) -> Option<&str> {
+pub(crate) fn heading(line: &str) -> Option<&str> {
     let title = line.trim_start_matches('#');
     (title.len() < line.len()).then(|| title.strip_prefix(' '))?.map(str::trim)
 }

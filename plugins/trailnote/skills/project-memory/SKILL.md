@@ -10,7 +10,7 @@ The project keeps long-term notes as Markdown files in `.memory/`. They are plai
 ## At the start of a task
 
 1. Call `list_notes`, or `search_notes` with the words of the task.
-2. Call `read_note` only for notes that bear on the task. Do not read every note.
+2. Call `read_note` only for notes that bear on the task. Do not read every note. When one section is enough, pass its `heading`: `search_notes` shows the heading each line is under.
 3. Read `STATUS.md` when the user asks where work stopped, or before you continue earlier work.
 
 If the tools say there is no `.memory/` folder, tell the user once that `trailnote init` sets one up. Do not run it yourself.
