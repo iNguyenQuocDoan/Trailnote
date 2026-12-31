@@ -15,11 +15,12 @@ category: tiến độ
 
 ## Next
 - Việc sẽ làm sau, theo thứ tự ưu tiên:
-  1. Bản dựng sẵn cho macOS và Linux. Hiện chỉ có Windows.
-  2. Phần còn lại của giai đoạn 2 trong `docs/spec.md`: `status`, `last_verified`. Chưa viết code.
+  1. Benchmark đọc cả bộ ghi chú so với đọc mục lục rồi mở đúng mục: số token và tỉ lệ trả lời đúng.
+- Hoãn theo ý chủ repo ngày 2026-12-31, làm Windows trước: bản dựng sẵn cho macOS và Linux.
 
 ## Done
 Chỉ ghi việc có trên `main` mà chưa phát hành. Việc cũ hơn xem các bản phát hành và `git log`. Cách phát hành ở `RELEASING.md`.
 
 - 2026-12-31: sửa ISSUE-014 tới ISSUE-017 và ISSUE-019. `README.md` tiếng Anh ghi đúng là MCP có công cụ sửa. Có test cho giao diện app, chạy trong CI.
+- 2026-12-31: ghi chú có `status` và `last_verified`, xong giai đoạn 2 trong `docs/spec.md`. Sửa được trong app và bằng `trailnote tag`. `INDEX.md`, `list_notes`, `search_notes` ghi trạng thái, `check` báo giá trị sai.
 - 2026-12-31: `read_note` có `heading` để đọc riêng một mục. `search_notes` ghi heading của từng dòng, nhiều nhất 10 ghi chú. Đã thử MCP trên ghi chú thật của 10 dự án và app thật trên Windows 11.

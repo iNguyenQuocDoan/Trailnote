@@ -52,7 +52,7 @@ button.quiet { border: 0; background: none; color: var(--accent); padding: 5px 8
 button.quiet:hover:not(:disabled) { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-input[type=search], input[type=text], select {
+input[type=search], input[type=text], input[type=date], select {
   width: 100%;
   padding: 6px 9px;
   border: 1px solid var(--line);
@@ -130,8 +130,9 @@ input[type=search], input[type=text], select {
 .notes button:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .notes button[aria-current=true] { background: var(--accent-soft); border-left-color: var(--accent); }
 .notes .t { display: block; font-weight: 600; }
-.notes .id, .notes .hit { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notes .id, .notes .state, .notes .hit { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .notes .id { color: var(--muted); }
+.notes .state { color: var(--warn); }
 .notes .hit { margin-top: 2px; }
 .empty { padding: 16px 14px; color: var(--muted); }
 

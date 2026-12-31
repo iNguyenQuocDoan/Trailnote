@@ -46,6 +46,28 @@ fn changes_by_several_processes_are_all_kept() {
 }
 
 #[test]
+fn a_status_is_set_listed_and_checked() {
+    let dir = tempfile::tempdir().unwrap();
+    let (home, project) = (dir.path().join("home"), dir.path().join("p"));
+    fs::create_dir_all(project.join(".memory")).unwrap();
+    let note = project.join(".memory/a.md");
+    fs::write(&note, "# A\n").unwrap();
+    let said = |args: &[&str]| {
+        let output = trailnote(&home, &project, args).stdout(Stdio::piped()).output().unwrap();
+        (output.status.success(), String::from_utf8(output.stdout).unwrap())
+    };
+    let line = "a.md  A  (status: outdated; verified: 2026-12-21)\n".to_string();
+    assert_eq!(said(&["tag", "a", "--status", "outdated", "--verified", "2026-12-21"]), (true, line.clone()));
+    assert_eq!(said(&["list"]), (true, line));
+    assert_eq!(said(&["check"]), (true, "no problems\n".into()));
+    for wrong in [["--status", "old"], ["--verified", "today"]] {
+        assert!(!said(&["tag", "a", wrong[0], wrong[1]]).0, "{wrong:?}");
+    }
+    assert_eq!(said(&["tag", "a", "--status", "active", "--verified="]), (true, "a.md  A\n".into()));
+    assert_eq!(fs::read_to_string(&note).unwrap(), "# A\n");
+}
+
+#[test]
 fn without_a_lock_nothing_is_written() {
     let dir = tempfile::tempdir().unwrap();
     let (home, project) = (dir.path().join("home"), dir.path().join("p"));

@@ -328,6 +328,7 @@ function renderNotes() {
     h('button', { 'aria-current': String(doc.id === state.note?.id), onclick: () => openNote(doc.id) },
       h('span', { class: 't' }, doc.title),
       h('span', { class: 'id' }, doc.id),
+      doc.status !== 'active' && h('span', { class: 'state' }, T.statuses[doc.status]),
       doc.lines?.length ? h('span', { class: 'hit' }, `${doc.lines[0][0]}: ${doc.lines[0][1]}`) : null,
     ),
   )));
@@ -353,7 +354,7 @@ async function openNote(id) {
   const text = await call('read_note', { project: state.project, id });
   if (!isLast()) return;
   if ($('editor')?.value !== draft && !(await confirmLeave())) return;
-  const doc = state.notes.find((d) => d.id === id) ?? { id, title: id, category: null, tags: [] };
+  const doc = state.notes.find((d) => d.id === id) ?? { id, title: id, category: null, tags: [], status: 'active', last_verified: null };
   state.note = { id, original: text, doc };
   renderNotes();
   renderEditor();
@@ -363,6 +364,10 @@ function renderEditor() {
   const { doc, original } = state.note;
   const category = h('input', { type: 'text', id: 'meta-category', value: doc.category ?? '' });
   const tags = h('input', { type: 'text', id: 'meta-tags', value: doc.tags.join(', '), placeholder: T.commaSeparated });
+  const status = h('select', { id: 'meta-status' },
+    Object.entries(T.statuses).map(([value, label]) => h('option', { value }, label)));
+  status.value = doc.status;
+  const verified = h('input', { type: 'date', id: 'meta-verified', value: doc.last_verified ?? '' });
   const editor = h('textarea', { id: 'editor', spellcheck: 'false', 'aria-label': T.noteText });
   editor.value = original;
   const saveState = h('span', { class: 'save-state', id: 'save-state' });
@@ -382,6 +387,8 @@ function renderEditor() {
     h('form', { class: 'meta', onsubmit: (e) => { e.preventDefault(); applyMeta(); } },
       h('label', {}, T.category, category),
       h('label', { class: 'grow' }, T.tags, tags),
+      h('label', {}, T.status, status),
+      h('label', {}, T.lastVerified, verified),
       h('button', { type: 'submit' }, T.applyMeta),
     ),
     editor,
@@ -447,13 +454,18 @@ async function applyMeta() {
   const { doc } = note;
   const category = $('meta-category').value.trim();
   const tags = splitTags($('meta-tags').value);
+  const status = $('meta-status').value;
+  const verified = $('meta-verified').value;
   const change = {
     category: category && category !== doc.category ? category : null,
     clear_category: !category && Boolean(doc.category),
     add_tags: tags.filter((t) => !doc.tags.includes(t)),
     remove_tags: doc.tags.filter((t) => !tags.includes(t)),
+    status: status !== doc.status ? status : null,
+    last_verified: verified !== (doc.last_verified ?? '') ? verified : null,
   };
-  if (!change.category && !change.clear_category && !change.add_tags.length && !change.remove_tags.length) return;
+  const labels = change.category || change.clear_category || change.add_tags.length || change.remove_tags.length;
+  if (!labels && change.status === null && change.last_verified === null) return;
   await call('classify', { project: state.project, id: doc.id, change });
   if (state.note === note && !isDirty()) await reloadNote();
   say(T.metaApplied, 'ok');

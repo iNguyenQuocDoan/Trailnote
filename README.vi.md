@@ -156,9 +156,9 @@ my-project/
 | `trailnote show NOTE` | In nội dung ghi chú. |
 | `trailnote edit NOTE` | Mở ghi chú bằng `$VISUAL` hoặc `$EDITOR`. Nếu không đặt thì dùng `notepad` trên Windows, `vi` trên hệ khác. |
 | `trailnote search WORD... [--category C]` | Tìm ghi chú chứa đủ mọi từ (không phân biệt hoa thường, gõ không dấu cũng được), ghi chú khớp nhất lên trước. Không có thì in các ghi chú gần nhất và từ còn thiếu. |
-| `trailnote tag NOTE [--category C \| --clear-category] [--add T]... [--remove T]...` | Đổi category và tag. |
+| `trailnote tag NOTE [--category C \| --clear-category] [--add T]... [--remove T]... [--status S] [--verified NGÀY]` | Đổi category, tag, trạng thái và ngày kiểm tra gần nhất. `--status active` và `--verified=` bỏ hai mục này. |
 | `trailnote dupes` | Liệt kê các ghi chú trong `.memory/` có nội dung giống nhau. |
-| `trailnote check` | Báo lỗi trong ghi chú theo dạng `note.md:dòng`: link hỏng, số mục như `ADR-001` dùng hai lần, `Superseded by` trỏ tới mục không có, pull request còn ghi "chưa merge" trong khi ghi chú khác ghi là đã merge, mục lục cũ. Không sửa gì. Có lỗi thì mã thoát khác 0, nên chạy được trong CI. |
+| `trailnote check` | Báo lỗi trong ghi chú theo dạng `note.md:dòng`: link hỏng, số mục như `ADR-001` dùng hai lần, `Superseded by` trỏ tới mục không có, pull request còn ghi "chưa merge" trong khi ghi chú khác ghi là đã merge, `status` hoặc `last_verified` sai, mục lục cũ. Không sửa gì. Có lỗi thì mã thoát khác 0, nên chạy được trong CI. |
 | `trailnote sync [--all]` | Tạo lại `INDEX.md` và mục trong `AGENTS.md`. Chạy sau khi sửa file bằng tay, hoặc khi git báo xung đột ở `INDEX.md`. `--all` làm cho mọi dự án đã đăng ký, ví dụ sau khi cập nhật Trailnote. |
 | `trailnote connect claude [--global]` | Thêm `@AGENTS.md` và `@.memory/INDEX.md` vào `CLAUDE.md` của dự án. Có `--global` thì thêm `RULES.md` của mẫu vào `CLAUDE.md` của riêng bạn. Chạy lại không sao. |
 | `trailnote mcp [--root PATH]` | Chạy MCP server qua stdio cho agent. |
@@ -195,9 +195,11 @@ tags: [db, postgres]
 ...
 ```
 
-trailnote chỉ đọc và ghi hai khóa `category` và `tags`. Mọi dòng frontmatter khác được giữ nguyên. Tag dạng danh sách nhiều dòng (`tags:` rồi `- a`) cũng đọc được. Khi ghi lại, trailnote đổi sang dạng `[a, b]`.
+trailnote chỉ đọc và ghi bốn khóa `category`, `tags`, `status` và `last_verified`. Mọi dòng frontmatter khác được giữ nguyên. Tag dạng danh sách nhiều dòng (`tags:` rồi `- a`) cũng đọc được. Khi ghi lại, trailnote đổi sang dạng `[a, b]`.
 
 Category và tag không được chứa `, [ ] { } : # " '` và không được bắt đầu bằng ký tự đặc biệt của YAML. Nhờ vậy frontmatter luôn còn là YAML hợp lệ.
+
+`status` là `draft`, `active`, `outdated` (có thể đã sai), `deprecated` (đã bị thay thế) hoặc `archived` (chỉ để tra cứu). Không ghi thì là `active`. `last_verified` là ngày gần nhất có người đối chiếu ghi chú với thực tế, dạng `2026-12-31`. `INDEX.md` và MCP ghi trạng thái cạnh ghi chú không phải `active`, nên agent biết trước khi mở. trailnote không tự đổi trạng thái.
 
 ## Cấu hình
 
@@ -217,7 +219,7 @@ Muốn dùng VS Code để sửa trên Windows: `$env:EDITOR = "code.cmd --wait"
 crates/
   trailnote-core/   thư viện: Workspace, import, search, phân loại, registry, AGENTS.md
     src/workspace.rs    thao tác trên .memory/
-    src/frontmatter.rs  đọc/ghi category và tags
+    src/frontmatter.rs  đọc/ghi category, tags, status, last_verified
     src/agents.rs       mục trailnote trong AGENTS.md
     src/registry.rs     danh sách workspace, mẫu cho dự án mới
     src/claude.rs       thêm import vào CLAUDE.md

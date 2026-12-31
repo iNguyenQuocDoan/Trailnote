@@ -4,7 +4,7 @@ use std::process::Command;
 
 use trailnote_core::claude;
 use trailnote_core::registry::{self, Kind, Registry};
-use trailnote_core::{Doc, ImportOptions, ImportOutcome, MEMORY_DIR, MetaChange, Workspace};
+use trailnote_core::{Doc, ImportOptions, ImportOutcome, MEMORY_DIR, MetaChange, Status, Workspace};
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
@@ -72,7 +72,7 @@ enum Cmd {
         #[arg(long)]
         category: Option<String>,
     },
-    /// Set a note's category and tags
+    /// Set a note's category, tags, status and the day it was last checked
     Tag {
         note: String,
         #[arg(long)]
@@ -85,11 +85,17 @@ enum Cmd {
         /// Tag to remove (repeatable)
         #[arg(long)]
         remove: Vec<String>,
+        /// draft, active, outdated, deprecated or archived
+        #[arg(long)]
+        status: Option<Status>,
+        /// Day someone last compared the note with the facts, such as 2026-12-31 (`--verified=` removes it)
+        #[arg(long, value_name = "DATE")]
+        verified: Option<String>,
     },
     /// Show notes in .memory/ that have the same content
     Dupes,
     /// Report broken links, repeated or unknown entry numbers, pull requests still called
-    /// unmerged and an outdated index. Changes nothing; fails if there is a problem
+    /// unmerged, a wrong status or date and an outdated index. Changes nothing; fails if there is a problem
     Check,
     /// Rebuild .memory/INDEX.md and the AGENTS.md section
     Sync {
@@ -332,11 +338,13 @@ fn run(cmd: Cmd, ws: Workspace) -> Result<()> {
                 }
             }
         }
-        Cmd::Tag { note, category, clear_category, add, remove } => {
-            if category.is_none() && !clear_category && add.is_empty() && remove.is_empty() {
-                bail!("nothing to change; pass --category, --clear-category, --add or --remove");
+        Cmd::Tag { note, category, clear_category, add, remove, status, verified } => {
+            let labels = category.is_some() || clear_category || !add.is_empty() || !remove.is_empty();
+            if !labels && status.is_none() && verified.is_none() {
+                bail!("nothing to change; pass --category, --clear-category, --add, --remove, --status or --verified");
             }
-            let change = MetaChange { category, clear_category, add_tags: add, remove_tags: remove };
+            let change =
+                MetaChange { category, clear_category, add_tags: add, remove_tags: remove, status, last_verified: verified };
             print_doc(&ws.classify(&note, &change)?);
         }
         Cmd::Dupes => {
@@ -374,11 +382,17 @@ fn run(cmd: Cmd, ws: Workspace) -> Result<()> {
 
 fn print_doc(doc: &Doc) {
     let mut meta = Vec::new();
+    if doc.status != Status::Active {
+        meta.push(format!("status: {}", doc.status));
+    }
     if let Some(category) = &doc.category {
         meta.push(format!("category: {category}"));
     }
     if !doc.tags.is_empty() {
         meta.push(format!("tags: {}", doc.tags.join(", ")));
+    }
+    if let Some(date) = &doc.last_verified {
+        meta.push(format!("verified: {date}"));
     }
     let meta = if meta.is_empty() { String::new() } else { format!("  ({})", meta.join("; ")) };
     println!("{}  {}{meta}", doc.id, doc.title);

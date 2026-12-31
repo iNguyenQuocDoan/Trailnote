@@ -100,7 +100,7 @@ Click **New note** to create one. Use `/` in the name to put it in a subfolder, 
 
 ## Categories and tags
 
-A note has one category and any number of tags. Edit them in the two fields above the text, with commas between tags, then click **Update category and tags**. Save any unsaved changes to the note first.
+A note has one category and any number of tags. Edit them in the two fields above the text, with commas between tags, then click **Update details**. Save any unsaved changes to the note first.
 
 The left column lists categories and tags with the number of notes in each. Click one to filter.
 
@@ -115,6 +115,22 @@ tags: [db]
 ```
 
 Category and tag names cannot contain `, [ ] { } : # " '`.
+
+## Mark a note that may be wrong
+
+Next to the tags are two more fields. Change them and click **Update details**.
+
+- **Status**: Draft, Active, Outdated (may be wrong by now), Deprecated (something else has replaced it) or Archived (only kept to look things up). A note without a status is active.
+- **Last checked**: the day someone last compared the note with the facts.
+
+The status is shown in the list of notes and in `INDEX.md`, so an agent knows before it opens the note. Archived notes come last in their category there. Trailnote never changes a status by itself. In the file they are written as:
+
+```markdown
+---
+status: outdated
+last_verified: 2026-12-21
+---
+```
 
 ## Search
 
@@ -132,6 +148,7 @@ Type in **Search notes**. The results are the notes that contain every word you 
 - Two entries with the same number, such as `ISSUE-015`.
 - `Superseded by ADR-009` when there is no ADR-009.
 - A pull request called "not merged" in one note and listed as merged in another.
+- A `status` that is not one of the five, or a `last_verified` that is not a date such as `2026-12-31`.
 - An `INDEX.md` that does not match the notes.
 
 Text in code and in `<!-- -->` is skipped. Trailnote does not look anything up online, so a note that is out of date in another way is not found.
@@ -180,6 +197,7 @@ trailnote init --for thesis             # the same, without the question
 trailnote import ~/notes --category api # import a folder
 trailnote search token expired          # search
 trailnote tag login-flow --add security
+trailnote tag login-flow --status outdated --verified 2026-12-21
 trailnote check                         # report mistakes in the notes
 trailnote sync                          # update INDEX.md and AGENTS.md
 trailnote sync --all                    # the same in every registered project

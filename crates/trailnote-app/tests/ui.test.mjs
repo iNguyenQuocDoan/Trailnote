@@ -37,8 +37,8 @@ class Element {
 
 const settle = () => new Promise((done) => setTimeout(done, 5));
 
-/** Starts the window with projects of notes: { shop: { 'A.md': 'text' } }. */
-async function start(projects) {
+/** Starts the window with projects of notes: { shop: { 'A.md': 'text' } }. `details` holds what the app says of a note, by id. */
+async function start(projects, details = {}) {
   const page = new Element('body');
   for (const [, id] of ui('index.html').matchAll(/ id="([^"]+)"/g)) {
     const el = new Element('div');
@@ -46,7 +46,7 @@ async function start(projects) {
     page.append(el);
   }
   const $ = (id) => page.all().find((el) => el.id === id) ?? null;
-  const doc = (project, id) => ({ id, title: id, category: null, tags: [] });
+  const doc = (project, id) => ({ id, title: id, category: null, tags: [], status: 'active', last_verified: null, ...details[id] });
   const calls = [];
   const held = [];
   const asked = [];
@@ -70,7 +70,7 @@ async function start(projects) {
       projects[project][id] = `---\ncategory: api\n---\n${projects[project][id]}`;
       return doc(project, id);
     },
-    check: () => [],
+    check: () => details.problems ?? [],
     import: ({ paths }) => paths.map((source) => ({ kind: 'imported', source, id: source })),
     search: ({ project, query }) => Object.keys(projects[project])
       .filter((id) => projects[project][id].includes(query))
@@ -292,6 +292,50 @@ test('text typed while a category is applied is kept', async () => {
   app.type('draft');
   await release();
   assert.equal(app.editor(), 'draft');
+});
+
+const applyDetails = async (app) => {
+  app.$('pane').querySelector('form').fire('submit');
+  await settle();
+  return app.sent('classify').at(-1)?.change;
+};
+
+test('a status and a day of checking are shown and changed', async () => {
+  const app = await start({ shop: { 'A.md': 'a' } }, { 'A.md': { status: 'outdated', last_verified: '2026-12-21' } });
+  await app.click('notes', 'A.md');
+  assert.equal(app.$('meta-status').value, 'outdated');
+  assert.equal(app.$('meta-verified').value, '2026-12-21');
+  assert.equal(await applyDetails(app), undefined, 'nothing was changed');
+  app.$('meta-status').value = 'active';
+  app.$('meta-verified').value = '';
+  const change = await applyDetails(app);
+  assert.equal(change.status, 'active');
+  assert.equal(change.last_verified, '');
+});
+
+test('changing a tag leaves the status and the day alone', async () => {
+  const app = await start({ shop: { 'A.md': 'a' } }, { 'A.md': { status: 'draft' } });
+  await app.click('notes', 'A.md');
+  app.$('meta-tags').value = 'db';
+  const change = await applyDetails(app);
+  assert.equal(change.status, null);
+  assert.equal(change.last_verified, null);
+});
+
+test('the list names the status of notes that are not active', async () => {
+  const app = await start({ shop: { 'A.md': 'a', 'B.md': 'b' } }, { 'A.md': { status: 'outdated' } });
+  assert.match(app.$('notes').textContent, /A\.mdOutdated/);
+  assert.doesNotMatch(app.$('notes').textContent, /Active/);
+});
+
+test('a wrong status or date is reported', async () => {
+  const app = await start({ shop: { 'A.md': 'a' } }, { problems: [
+    { id: 'A.md', line: 2, kind: 'unknown_status', value: 'shipped' },
+    { id: 'A.md', line: 3, kind: 'bad_date', value: '31/12/2026' },
+  ] });
+  await app.click('check');
+  assert.match(app.$('pane').textContent, /Line 2: .*shipped/);
+  assert.match(app.$('pane').textContent, /Line 3: .*31\/12\/2026/);
 });
 
 test('a late report does not replace the note opened since', async () => {

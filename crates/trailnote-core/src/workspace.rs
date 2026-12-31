@@ -7,6 +7,7 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
 use crate::check::{self, Fault, Problem};
+use crate::frontmatter::Status;
 use crate::words::{Text, bare_word, normalized};
 use crate::{agents, files, frontmatter, sections};
 
@@ -24,6 +25,9 @@ pub struct Doc {
     pub title: String,
     pub category: Option<String>,
     pub tags: Vec<String>,
+    pub status: Status,
+    /// The day someone last compared the note with the facts, as `YYYY-MM-DD`.
+    pub last_verified: Option<String>,
 }
 
 #[derive(Debug, Default, Clone, Deserialize)]
@@ -62,6 +66,9 @@ pub struct MetaChange {
     pub clear_category: bool,
     pub add_tags: Vec<String>,
     pub remove_tags: Vec<String>,
+    pub status: Option<Status>,
+    /// Empty to take it out.
+    pub last_verified: Option<String>,
 }
 
 impl MetaChange {
@@ -80,6 +87,12 @@ impl MetaChange {
         }
         for tag in &self.remove_tags {
             meta.remove_tag(tag.trim());
+        }
+        if let Some(status) = self.status {
+            meta.set_status(status)?;
+        }
+        if let Some(date) = &self.last_verified {
+            meta.set_last_verified(date)?;
         }
         Ok(if meta == before { text.to_string() } else { meta.render(body) })
     }
@@ -350,7 +363,7 @@ impl Workspace {
         Ok(doc_from(&id_of(path.strip_prefix(self.memory_dir())?), &new_text))
     }
 
-    /// Changes a note's category and tags. The body is not touched.
+    /// Changes a note's category, tags, status and day of last check. The body is not touched.
     pub fn classify(&self, id: &str, change: &MetaChange) -> Result<Doc> {
         self.rewrite(id, |text| change.apply(text))
     }
@@ -485,7 +498,14 @@ fn doc_from(id: &str, text: &str) -> Doc {
             let stem = Path::new(id).file_stem().unwrap_or_default();
             stem.to_string_lossy().into_owned()
         });
-    Doc { id: id.to_string(), title, category: meta.category, tags: meta.tags }
+    Doc {
+        id: id.to_string(),
+        title,
+        status: meta.status(),
+        last_verified: meta.last_verified(),
+        category: meta.category,
+        tags: meta.tags,
+    }
 }
 
 /// What two notes must share to count as duplicates.
@@ -551,13 +571,21 @@ fn render_index(docs: &[Doc]) -> String {
         let key = (doc.category.is_none(), doc.category.as_deref().unwrap_or("Uncategorized"));
         groups.entry(key).or_default().push(doc);
     }
-    for ((_, name), list) in groups {
+    for ((_, name), mut list) in groups {
+        list.sort_by_key(|doc| doc.status == Status::Archived);
         out.push_str(&format!("\n## {name}\n\n"));
         for doc in list {
             let title = doc.title.replace('[', "\\[").replace(']', "\\]");
             out.push_str(&format!("- [{title}](<{}>)", doc.id));
+            let mut meta = Vec::new();
+            if doc.status != Status::Active {
+                meta.push(format!("status: {}", doc.status));
+            }
             if !doc.tags.is_empty() {
-                out.push_str(&format!(" (tags: {})", doc.tags.join(", ")));
+                meta.push(format!("tags: {}", doc.tags.join(", ")));
+            }
+            if !meta.is_empty() {
+                out.push_str(&format!(" ({})", meta.join("; ")));
             }
             out.push('\n');
         }
@@ -726,6 +754,50 @@ mod tests {
         let bad = MetaChange { category: Some("a: b".into()), ..Default::default() };
         assert!(ws.classify("n", &bad).is_err());
         assert!(ws.classify("missing", &change).is_err());
+    }
+
+    #[test]
+    fn a_status_is_kept_listed_and_put_in_the_index() {
+        let (_dir, ws) = setup();
+        ws.create("a", "# A\n").unwrap();
+        ws.create("b", "# B\n").unwrap();
+        let index = || fs::read_to_string(ws.memory_dir().join(INDEX_FILE)).unwrap();
+        let change = MetaChange {
+            status: Some(Status::Outdated),
+            last_verified: Some("2026-12-21".into()),
+            ..Default::default()
+        };
+        let doc = ws.classify("a", &change).unwrap();
+        assert_eq!((doc.status, doc.last_verified.as_deref()), (Status::Outdated, Some("2026-12-21")));
+        assert!(index().contains("- [A](<a.md>) (status: outdated)\n- [B](<b.md>)\n"), "{}", index());
+
+        // Another category or tag leaves them as they are.
+        let tag = MetaChange { category: Some("api".into()), add_tags: vec!["t".into()], ..Default::default() };
+        let doc = ws.classify("a", &tag).unwrap();
+        assert_eq!((doc.status, doc.last_verified.as_deref()), (Status::Outdated, Some("2026-12-21")));
+        assert!(index().contains("- [A](<a.md>) (status: outdated; tags: t)\n"), "{}", index());
+
+        let bad = MetaChange { last_verified: Some("yesterday".into()), ..Default::default() };
+        assert!(ws.classify("a", &bad).is_err());
+        let undo = MetaChange { status: Some(Status::Active), last_verified: Some("".into()), ..Default::default() };
+        ws.classify("a", &undo).unwrap();
+        assert_eq!(ws.read("a").unwrap(), "---\ncategory: api\ntags: [t]\n---\n# A\n");
+    }
+
+    #[test]
+    fn archived_notes_come_last_in_their_category() {
+        let (_dir, ws) = setup();
+        ws.create("a", "---\ncategory: x\nstatus: archived\n---\n# A\n").unwrap();
+        ws.create("b", "---\ncategory: x\nstatus: draft\n---\n# B\n").unwrap();
+        ws.create("c", "---\ncategory: x\nstatus: active\n---\n# C\n").unwrap();
+        ws.create("d", "---\ncategory: y\n---\n# D\n").unwrap();
+        let index = fs::read_to_string(ws.memory_dir().join(INDEX_FILE)).unwrap();
+        assert!(
+            index.ends_with(
+                "## x\n\n- [B](<b.md>) (status: draft)\n- [C](<c.md>)\n- [A](<a.md>) (status: archived)\n\n## y\n\n- [D](<d.md>)\n"
+            ),
+            "{index}"
+        );
     }
 
     #[test]

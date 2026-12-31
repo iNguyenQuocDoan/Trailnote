@@ -142,7 +142,8 @@ last_verified: 2026-12-21
   - `deprecated`: đã có thứ khác thay thế, không dùng cho việc mới.
   - `archived`: chỉ giữ để tra cứu.
 - `last_verified`: ngày gần nhất có người đối chiếu nội dung với thực tế, dạng `YYYY-MM-DD`.
-- `INDEX.md` ghi `status` cạnh ghi chú không phải `active`, để agent biết trước khi mở. Ghi chú `archived` xếp cuối.
+- `INDEX.md` ghi `status` cạnh ghi chú không phải `active`, để agent biết trước khi mở. Ghi chú `archived` xếp cuối phân loại của nó.
+- Chọn `active` thì bỏ dòng `status`.
 - Trailnote không tự đổi `status`.
 
 ### 2.2 Lệnh `trailnote check`
@@ -152,7 +153,7 @@ Làm ngày 2026-12-30, khi gặp lỗi thật ở một dự án: hai mục cùn
 Chỉ báo, không sửa. Có lỗi thì trả mã thoát khác 0. App hiện cùng danh sách. Kiểm tra:
 
 - Link tới file không tồn tại, chỉ với link tương đối trong ghi chú.
-- `status` hoặc `last_verified` sai giá trị. Chưa làm, vì hai khoá này (mục 2.1) chưa có.
+- `status` hoặc `last_verified` sai giá trị.
 - Hai mục trùng số, như `## ADR-001:` hay `## ISSUE-015:`, tính trên mọi ghi chú của dự án.
 - `Superseded by ADR-xxx` trỏ tới ADR không tồn tại.
 - Pull request ghi "chưa merge" trong khi ghi chú khác ghi là đã merge. Chỉ so chữ trong ghi chú, không hỏi GitHub. Chỉ tin "đã merge" khi có ngày đi kèm hoặc nằm đầu dòng dưới tiêu đề `Đã merge`/`Merged`.
@@ -164,8 +165,8 @@ Bỏ qua chữ trong khối code và trong `<!-- -->`, vì khung mẫu có ví d
 
 - [x] Mỗi loại lỗi có một test bắt được và một test không báo nhầm.
 - [x] Mẫu gốc và ghi chú không có frontmatter: `check` không báo gì.
-- [ ] Đổi phân loại hoặc tag không làm mất `status`, `last_verified`.
-- [ ] Sửa được hai khoá này trong app và CLI. `list_notes` của MCP trả về `status`.
+- [x] Đổi phân loại hoặc tag không làm mất `status`, `last_verified`.
+- [x] Sửa được hai khoá này trong app và CLI. `list_notes` của MCP trả về `status`.
 
 ## Giai đoạn 3: module và profile
 

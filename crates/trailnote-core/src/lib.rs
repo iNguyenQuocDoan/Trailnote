@@ -16,6 +16,7 @@ mod words;
 mod workspace;
 
 pub use check::{Fault, Problem};
+pub use frontmatter::Status;
 pub use workspace::{
     AGENTS_FILE, Doc, INDEX_FILE, ImportOptions, ImportOutcome, MEMORY_DIR, MetaChange,
     SearchResult, Workspace,

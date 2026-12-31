@@ -31,6 +31,10 @@ pub enum Fault {
     UnknownNumber { number: String },
     /// Called not merged here, but listed as merged somewhere else.
     MergedSince { number: String, merged: String },
+    /// A `status` that is none of [`frontmatter::Status`].
+    UnknownStatus { value: String },
+    /// A `last_verified` that is not a date.
+    BadDate { value: String },
     StaleIndex,
 }
 
@@ -41,6 +45,10 @@ impl fmt::Display for Fault {
             Self::RepeatedNumber { number, first } => write!(f, "{number} is already used at {first}"),
             Self::UnknownNumber { number } => write!(f, "superseded by {number}, but there is no {number}"),
             Self::MergedSince { number, merged } => write!(f, "says {number} is not merged, but {merged} says it is"),
+            Self::UnknownStatus { value } => {
+                write!(f, "unknown status {value:?}; use draft, active, outdated, deprecated or archived")
+            }
+            Self::BadDate { value } => write!(f, "last_verified {value:?} is not a date such as 2026-12-31"),
             Self::StaleIndex => write!(f, "does not match the notes; run `trailnote sync`"),
         }
     }
@@ -48,8 +56,19 @@ impl fmt::Display for Fault {
 
 /// Problems in `notes`, given as (id, text), in the order of the notes and their lines.
 pub(crate) fn find(memory_dir: &Path, notes: &[(String, String)]) -> Vec<Problem> {
-    let notes: Vec<_> = notes.iter().map(|(id, text)| (id.as_str(), visible_lines(text))).collect();
     let mut problems = Vec::new();
+    for (id, text) in notes {
+        for (i, line) in text.lines().take(frontmatter_lines(text)).enumerate() {
+            let unknown = frontmatter::scalar(line, "status").filter(|v| v.parse::<frontmatter::Status>().is_err());
+            let not_a_date = frontmatter::scalar(line, "last_verified").filter(|v| !frontmatter::is_date(v));
+            let faults = unknown
+                .map(|value| Fault::UnknownStatus { value })
+                .into_iter()
+                .chain(not_a_date.map(|value| Fault::BadDate { value }));
+            problems.extend(faults.map(|fault| Problem { id: id.clone(), line: i + 1, fault }));
+        }
+    }
+    let notes: Vec<_> = notes.iter().map(|(id, text)| (id.as_str(), visible_lines(text))).collect();
     let mut numbers: HashMap<&str, String> = HashMap::new();
     let mut superseded = Vec::new();
     let mut unmerged = Vec::new();
@@ -112,11 +131,15 @@ pub(crate) fn find(memory_dir: &Path, notes: &[(String, String)]) -> Vec<Problem
     problems
 }
 
+fn frontmatter_lines(text: &str) -> usize {
+    text.lines().count() - frontmatter::parse(text).1.lines().count()
+}
+
 /// The lines a reader sees, numbered from 1: no frontmatter, code or `<!-- comments -->`,
 /// where notes keep examples.
 fn visible_lines(text: &str) -> Vec<(usize, String)> {
     let body = frontmatter::parse(text).1;
-    let skipped = text.lines().count() - body.lines().count();
+    let skipped = frontmatter_lines(text);
     visible_body(body).map(|(i, _, visible)| (skipped + i + 1, visible)).collect()
 }
 
@@ -366,6 +389,30 @@ mod tests {
             ("STATUS.md", "#5: commit `a` (2026-12-30, merge `main`), waiting for the merge.\n\
                            Delete the branch once #5 is merged. After #5 comes #4, merged 2026-12-01.\n\
                            other/repo#6 merged on 2026-12-01.\n## Merged\n#4 (before #5)\n- #6 not merged after all\n"),
+        ]);
+        assert_eq!(found, [""; 0]);
+    }
+
+    #[test]
+    fn a_status_or_date_that_is_not_known() {
+        let found = check(&[
+            ("a.md", "---\r\nauthor: me\r\nstatus: shipped\r\nlast_verified: 31/12/2026\r\n---\r\n# A\r\n[x](gone.md)\r\n"),
+            ("b.md", "---\nstatus: Outdated\n---\n"),
+        ]);
+        assert_eq!(found, [
+            "a.md:3 unknown status \"shipped\"; use draft, active, outdated, deprecated or archived",
+            "a.md:4 last_verified \"31/12/2026\" is not a date such as 2026-12-31",
+            "a.md:7 links to gone.md, which does not exist",
+            "b.md:2 unknown status \"Outdated\"; use draft, active, outdated, deprecated or archived",
+        ]);
+    }
+
+    #[test]
+    fn a_status_and_date_that_are_fine_or_not_ours() {
+        let found = check(&[
+            ("a.md", "---\nstatus: \"archived\" # old\nlast_verified: 2026-12-21\n---\n"),
+            ("b.md", "---\nstatus:\nlast_verified:\nbuild:\n  status: green\n---\nstatus: shipped\nlast_verified: never\n"),
+            ("c.md", "status: shipped\n"),
         ]);
         assert_eq!(found, [""; 0]);
     }

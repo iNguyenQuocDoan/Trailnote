@@ -17,6 +17,7 @@ Each project keeps its memory as plain Markdown files in a `.memory/` folder, ne
 - **One memory per project.** `trailnote init` creates `.memory/` and an `INDEX.md` that lists every note by category.
 - **Tells your agent how to use it.** Trailnote adds a short section to `AGENTS.md` that tells the agent to read the index first, then open only the notes it needs.
 - **Imports your existing notes** from single `.md` files or whole folders, and never overwrites a note. Identical content is reported as a duplicate. A different note under the same name is reported as a conflict, and you can keep both.
+- **Notes can say how far to trust them.** `status` marks a note as `draft`, `outdated`, `deprecated` or `archived`, and `last_verified` holds the day someone last compared it with the facts. The index and the MCP server show the status, so an agent knows before it opens the note. Trailnote never changes a status by itself.
 - **Categories and tags** live in the note's own YAML frontmatter, so other Markdown tools can read them too.
 - **Search** finds the notes that contain every word you type, case-insensitive, best match first. Vietnamese words can be typed without marks. If no note has every word, the command line and the MCP server show the closest notes and name the missing words.
 - **MCP server** (`trailnote mcp`) lets agents list, search, read, create and edit notes directly, with `list_notes`, `search_notes`, `read_note`, `create_note` and `edit_note`. An agent can read one section of a long note instead of all of it, and a search shows ten notes at most. An edit replaces one passage and leaves the rest as it is; nothing is written if that passage has changed since the agent read it. There is no tool to delete or rename a note. A note that looks like it holds a credential (an API key, a GitHub, AWS or npm token, a private key, a password inside a URL or given to a variable such as `DB_PASSWORD`) is refused, so it does not end up in a committed file.
@@ -24,7 +25,7 @@ Each project keeps its memory as plain Markdown files in a `.memory/` folder, ne
 - **One copy of your own rules.** The template's `RULES.md` holds how you like to work. It is never copied into a project; `trailnote connect claude --global` makes every Claude Code session read it.
 - **Asks about changes, not about files.** Within the work you approved, agents keep every note up to date by themselves. They ask only before a change you have not approved to a requirement, business rule, architecture, decision or working rule, or before deleting knowledge kept nowhere else. This is an instruction to the agent, not a lock on the files.
 - **Safe with several agents at once.** Trailnote replaces a file in one step and makes its own processes take turns, so two agents that edit different parts of a note both keep their changes.
-- **Checks the notes.** `trailnote check` reports broken links, entry numbers such as `ADR-001` used twice, `Superseded by` with a missing entry, pull requests still called "not merged" that another note lists as merged, and an outdated index. It changes nothing.
+- **Checks the notes.** `trailnote check` reports broken links, entry numbers such as `ADR-001` used twice, `Superseded by` with a missing entry, pull requests still called "not merged" that another note lists as merged, a wrong `status` or `last_verified`, and an outdated index. It changes nothing.
 - **Watches the files.** The app refreshes the list and the index when an agent or another editor changes `.memory/`.
 
 ## Why not just CLAUDE.md?
@@ -132,7 +133,7 @@ Claude Code does not read `AGENTS.md` when the project has a `CLAUDE.md`, and ve
 | `trailnote list [--category C] [--tag T]` | List notes |
 | `trailnote show NOTE` / `trailnote edit NOTE` | Print a note, or open it in `$VISUAL` or `$EDITOR` |
 | `trailnote search WORD... [--category C]` | Find notes that contain every word, or the closest ones if none does |
-| `trailnote tag NOTE [--category C \| --clear-category] [--add T]... [--remove T]...` | Change a note's category and tags |
+| `trailnote tag NOTE [--category C \| --clear-category] [--add T]... [--remove T]... [--status S] [--verified DATE]` | Change a note's category, tags, status and the day it was last checked. `--status active` and `--verified=` take them out |
 | `trailnote dupes` | List notes with identical content |
 | `trailnote check` | Report mistakes in the notes, as `note.md:line`. Changes nothing. The exit code is not 0 if there is a problem, so it can run in CI |
 | `trailnote sync [--all]` | Rebuild `INDEX.md` and the `AGENTS.md` section after editing files by hand, or after a git merge conflict in `INDEX.md`. With `--all`, in every registered project, for example after updating Trailnote |

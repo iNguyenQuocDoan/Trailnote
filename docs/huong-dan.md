@@ -100,7 +100,7 @@ Tạo ghi chú mới bằng **Ghi chú mới**. Đặt tên có dấu `/` để 
 
 ## Phân loại và tag
 
-Mỗi ghi chú có một phân loại và nhiều tag. Sửa ở hai ô phía trên khung soạn thảo, tag cách nhau bằng dấu phẩy, rồi bấm **Đổi phân loại**. Nếu ghi chú đang có thay đổi chưa lưu, hãy lưu trước.
+Mỗi ghi chú có một phân loại và nhiều tag. Sửa ở hai ô phía trên khung soạn thảo, tag cách nhau bằng dấu phẩy, rồi bấm **Cập nhật thông tin**. Nếu ghi chú đang có thay đổi chưa lưu, hãy lưu trước.
 
 Cột trái liệt kê các phân loại và tag kèm số ghi chú. Bấm vào để lọc.
 
@@ -115,6 +115,22 @@ tags: [db]
 ```
 
 Tên phân loại và tag không được chứa các ký tự `, [ ] { } : # " '`.
+
+## Đánh dấu ghi chú có thể đã sai
+
+Cạnh ô tag có thêm hai ô. Sửa rồi bấm **Cập nhật thông tin**.
+
+- **Trạng thái**: Nháp, Đang dùng, Có thể đã sai, Đã bị thay thế, hoặc Lưu trữ (chỉ để tra cứu). Không chọn gì thì ghi chú là Đang dùng.
+- **Lần kiểm tra gần nhất**: ngày gần nhất có người đối chiếu ghi chú với thực tế.
+
+Trạng thái hiện trong danh sách ghi chú và trong `INDEX.md`, nên agent biết trước khi mở. Trong `INDEX.md`, ghi chú lưu trữ xếp cuối phân loại của nó. Trailnote không tự đổi trạng thái. Trong file, hai mục này được ghi là:
+
+```markdown
+---
+status: outdated
+last_verified: 2026-12-21
+---
+```
 
 ## Tìm kiếm
 
@@ -132,6 +148,7 @@ Gõ vào ô **Tìm trong ghi chú**. Kết quả là những ghi chú chứa đ�
 - Hai mục trùng số, như `ISSUE-015`.
 - `Superseded by ADR-009` trong khi không có ADR-009.
 - Pull request ghi "chưa merge" ở một ghi chú, nhưng ghi chú khác ghi là đã merge.
+- `status` không thuộc năm loại trên, hoặc `last_verified` không phải ngày dạng `2026-12-31`.
 - `INDEX.md` không khớp với các ghi chú.
 
 Chữ trong khối code và trong `<!-- -->` được bỏ qua. Trailnote không tra gì trên mạng, nên ghi chú cũ theo kiểu khác thì không thấy được.
@@ -188,6 +205,7 @@ trailnote init --for thesis             # như trên, không hỏi
 trailnote import ~/notes --category api # nhập thư mục
 trailnote search token hết hạn          # tìm kiếm
 trailnote tag luong-dang-nhap --add security
+trailnote tag luong-dang-nhap --status outdated --verified 2026-12-21
 trailnote check                         # báo lỗi trong ghi chú
 trailnote sync                          # cập nhật INDEX.md và AGENTS.md
 trailnote sync --all                    # làm việc đó cho mọi dự án đã đăng ký

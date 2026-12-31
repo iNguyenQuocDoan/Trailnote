@@ -5,7 +5,7 @@ use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
-use trailnote_core::{Doc, MetaChange, Workspace, secrets};
+use trailnote_core::{Doc, MetaChange, Status, Workspace, secrets};
 use serde_json::{Value, json};
 
 /// Protocol versions this server can speak; tools work the same in all of them.
@@ -174,6 +174,9 @@ fn refuse_secret(text: &str) -> Result<()> {
 
 fn describe(doc: &Doc) -> String {
     let mut meta = Vec::new();
+    if doc.status != Status::Active {
+        meta.push(format!("status: {}", doc.status));
+    }
     if let Some(category) = &doc.category {
         meta.push(format!("category: {category}"));
     }
@@ -194,7 +197,7 @@ fn tools() -> Value {
     json!([
         {
             "name": "list_notes",
-            "description": "List the project's notes: id, title, category and tags. Filter by category or tag.",
+            "description": "List the project's notes: id, title, status, category and tags. Filter by category or tag. A note with status `outdated` may be wrong: check it against the project before relying on it. `deprecated` means something else has replaced it.",
             "inputSchema": {
                 "type": "object",
                 "properties": { "category": string("Only this category"), "tag": string("Only notes with this tag") },
@@ -353,6 +356,16 @@ mod tests {
         let bad = call(&server, "read_note", json!({ "id": "../secret" }));
         assert_eq!(bad["isError"], true);
         assert_eq!(call(&server, "search_notes", json!({}))["isError"], true);
+    }
+
+    #[test]
+    fn a_status_is_shown_before_the_note_is_opened() {
+        let (_dir, server) = server();
+        call(&server, "create_note", json!({ "id": "old", "category": "api",
+            "content": "---\nstatus: deprecated\n---\n# Old login\ncookies\n" }));
+        let line = "old.md: Old login (status: deprecated; category: api)";
+        assert_eq!(text(&call(&server, "list_notes", json!({}))), line);
+        assert!(text(&call(&server, "search_notes", json!({ "query": "cookies" }))).starts_with(line));
     }
 
     #[test]

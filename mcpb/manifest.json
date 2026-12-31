@@ -33,7 +33,7 @@
     }
   },
   "tools": [
-    { "name": "list_notes", "description": "List the project's notes: id, title, category and tags." },
+    { "name": "list_notes", "description": "List the project's notes: id, title, status, category and tags." },
     { "name": "search_notes", "description": "Find notes that contain every word of the query, or the closest ones." },
     { "name": "read_note", "description": "Read one note, or only the section under one of its headings." },
     { "name": "create_note", "description": "Save a new note. Never overwrites, and refuses content that looks like a credential." },
