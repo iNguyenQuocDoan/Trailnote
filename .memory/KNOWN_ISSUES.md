@@ -384,3 +384,24 @@ Vẫn dùng một khoá chung cho mọi dự án: chưa thấy ai phải chờ, 
 
 ### Prevention
 `crates/trailnote-cli/tests/writes.rs` chạy nhiều tiến trình `trailnote` thật, bỏ khoá thì đỏ 3/3 lượt. `files::tests::a_file_that_gets_blocked_keeps_its_text`.
+
+## ISSUE-018: build ở worktree thứ hai làm đầy ổ D
+
+- Date: 2026-12-31
+- Status: Resolved (có cách tránh)
+- Severity: trung bình, chỉ ảnh hưởng máy dev
+- Affected: máy của chủ repo, ổ D còn khoảng 3,3 GB trống
+
+### Problem
+```
+There is not enough space on the disk. (os error 112)
+```
+
+### Root Cause
+Worktree mới có thư mục `target` riêng. Build debug cả `trailnote-app` rồi build release dở đã chiếm 3,3 GB.
+
+### Fix
+Xoá worktree sau khi nhánh đã vào `main`.
+
+### Prevention
+Làm ở worktree thì đặt `CARGO_TARGET_DIR` sang ổ C, xong thì xoá.
