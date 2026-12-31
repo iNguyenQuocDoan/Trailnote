@@ -9,7 +9,7 @@ category: kiểm thử
 - Toàn bộ test: `cargo test --workspace -j 1`. Máy này hết paging file nếu chạy song song (KNOWN_ISSUES ISSUE-001).
 - Một test: `cargo test -p trailnote-cli mcp::tests::handshake_and_tool_list`
 - Lint: `cargo clippy --workspace --all-targets -j 1`
-- CI (`.github/workflows/ci.yml`): test `trailnote-core` và `trailnote-cli` trên Windows, macOS, Linux; build `trailnote-app` trên Windows.
+- CI (`.github/workflows/ci.yml`): test `trailnote-core` và `trailnote-cli` trên Windows, macOS, Linux; build `trailnote-app` trên Windows. Không chạy khi commit chỉ đổi `.memory/`, `docs/` hoặc file `.md` ở gốc repo.
 
 ## Layout
 - Unit test: module `tests` ở cuối từng file trong `crates/*/src/`.

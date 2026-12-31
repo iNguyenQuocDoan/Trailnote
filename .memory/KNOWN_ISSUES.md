@@ -242,7 +242,7 @@ Job macOS bị huỷ sau khoảng 15 phút, các job khác đều qua:
 The job was not acquired by Runner of type hosted even after multiple attempts
 ```
 
-Gặp ở các lượt `51496796952`, `51562671292`, `51605179988`, `52103606521`, `52502664040`.
+Gặp ở các lượt `51496796952`, `51562671292`, `51605179988`, `52103606521`, `52502628622`, `52502664040`, `52794849666`, `52801886226`, `52805733769`.
 
 ### Root Cause
 Hàng đợi máy macOS arm64 của GitHub quá tải. GitHub ghi kèm ở lượt chạy: "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
@@ -251,7 +251,7 @@ Hàng đợi máy macOS arm64 của GitHub quá tải. GitHub ghi kèm ở lư�
 Xem lỗi bằng `gh run view <id>`. Đúng thông báo trên thì chạy lại job hỏng: `gh run rerun <id> --failed` (chưa thử). Các commit sau đó vẫn qua trên macOS.
 
 ### Prevention
-Không có. Trước khi gắn tag thì chờ đủ bốn job xanh trên đúng commit đó.
+Không ngăn được hẳn. Từ 2026-12-31 `ci.yml` có `paths-ignore` cho `.memory/**`, `docs/**` và `*.md` ở gốc repo, nên commit chỉ có tài liệu không chạy CI nữa (6 trong 9 lượt trên là loại này). Trước khi gắn tag thì chờ đủ bốn job xanh trên đúng commit đó.
 
 ## ISSUE-011: tìm kiếm ra ghi chú không liên quan, gõ không dấu thì không ra
 
