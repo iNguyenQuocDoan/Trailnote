@@ -6,13 +6,13 @@ use std::fmt;
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
-/// How far a note can be trusted. A note that does not say is active.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Serialize, Deserialize)]
+/// How far a note can be trusted, most first. A note that does not say is active.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Status {
-    Draft,
     #[default]
     Active,
+    Draft,
     /// May be wrong by now.
     Outdated,
     /// Replaced by something else.

@@ -371,7 +371,7 @@ impl Workspace {
 
     /// Notes that contain every word of `query`, case-insensitive, with the lines that match.
     /// If there are none, the notes with the most of its words, but at least half of them.
-    /// Those with the most words in a single line come first.
+    /// Those with the most words in a single line come first, then those to trust most.
     pub fn search(&self, query: &str) -> Result<Vec<SearchResult>> {
         let words: Vec<String> = query.split_whitespace().map(|w| normalized(bare_word(w))).collect();
         if words.is_empty() {
@@ -398,7 +398,7 @@ impl Workspace {
         }
         let fewest = results.iter().map(|(_, r)| r.missing.len()).min().unwrap_or(0);
         results.retain(|(_, r)| r.missing.len() == fewest);
-        results.sort_by_key(|(best, _)| std::cmp::Reverse(*best));
+        results.sort_by_key(|(best, r)| (std::cmp::Reverse(*best), r.doc.status));
         Ok(results.into_iter().map(|(_, r)| r).collect())
     }
 
@@ -1017,6 +1017,21 @@ mod tests {
         let ids = |query| ws.search(query).unwrap().into_iter().map(|r| r.doc.id).collect::<Vec<_>>();
         assert_eq!(ids("hết RAM"), ["b.md", "a.md"]);
         assert_eq!(ids("may het ram"), ["b.md"]);
+    }
+
+    #[test]
+    fn search_puts_notes_to_trust_first_among_equal_matches() {
+        let (_dir, ws) = setup();
+        for (id, status) in [("a", "archived"), ("b", "deprecated"), ("c", "outdated"), ("d", "draft"), ("e", "active")] {
+            ws.create(id, &format!("---\nstatus: {status}\n---\ncache size\n")).unwrap();
+        }
+        ws.create("f", "cache size\n").unwrap();
+        ws.create("g", "---\nstatus: outdated\n---\nthe cache size limit\n").unwrap();
+        let ids = |query| ws.search(query).unwrap().into_iter().map(|r| r.doc.id).collect::<Vec<_>>();
+        assert_eq!(ids("cache size"), ["e.md", "f.md", "d.md", "c.md", "g.md", "b.md", "a.md"]);
+        // A better match still wins over a better status.
+        ws.create("h", "cache\nsize\nlimit\n").unwrap();
+        assert_eq!(ids("cache size limit"), ["g.md", "h.md"]);
     }
 
     const ISSUES: &str = "---\ncategory: bugs\n---\n# Known Issues\n\n<!-- Copy this:\n## ISSUE-001: Name\n-->\n\n\

@@ -209,6 +209,9 @@ fn describe(doc: &Doc) -> String {
     if !doc.tags.is_empty() {
         meta.push(format!("tags: {}", doc.tags.join(", ")));
     }
+    if let Some(date) = &doc.last_verified {
+        meta.push(format!("verified: {date}"));
+    }
     let meta = if meta.is_empty() { String::new() } else { format!(" ({})", meta.join("; ")) };
     format!("{}: {}{meta}", doc.id, doc.title)
 }
@@ -223,7 +226,7 @@ fn tools() -> Value {
     json!([
         {
             "name": "list_notes",
-            "description": "List the project's notes: id, title, status, category and tags. Filter by category or tag. A note with status `outdated` may be wrong: check it against the project before relying on it. `deprecated` means something else has replaced it.",
+            "description": "List the project's notes: id, title, status, category and tags. Filter by category or tag. A note with status `outdated` may be wrong: check it against the project before relying on it. `deprecated` means something else has replaced it. `verified` is the day someone last compared the note with the facts.",
             "inputSchema": {
                 "type": "object",
                 "properties": { "category": string("Only this category"), "tag": string("Only notes with this tag") },
@@ -232,7 +235,7 @@ fn tools() -> Value {
         },
         {
             "name": "search_notes",
-            "description": "Find notes that contain every word of the query (case-insensitive), or the closest ones if none does. Returns the best matching lines and the heading they are under, which read_note takes as `heading`.",
+            "description": "Find notes that contain every word of the query (case-insensitive), or the closest ones if none does. Among equal matches, notes with a status other than active come last. Returns the best matching lines and the heading they are under, which read_note takes as `heading`.",
             "inputSchema": {
                 "type": "object",
                 "properties": { "query": string("Words to look for") },
@@ -389,8 +392,8 @@ mod tests {
     fn a_status_is_shown_before_the_note_is_opened() {
         let (_dir, server) = server();
         call(&server, "create_note", json!({ "id": "old", "category": "api",
-            "content": "---\nstatus: deprecated\n---\n# Old login\ncookies\n" }));
-        let line = "old.md: Old login (status: deprecated; category: api)";
+            "content": "---\nstatus: deprecated\nlast_verified: 2026-12-21\n---\n# Old login\ncookies\n" }));
+        let line = "old.md: Old login (status: deprecated; category: api; verified: 2026-12-21)";
         assert_eq!(text(&call(&server, "list_notes", json!({}))), line);
         assert!(text(&call(&server, "search_notes", json!({ "query": "cookies" }))).starts_with(line));
     }
