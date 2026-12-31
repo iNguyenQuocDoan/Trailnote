@@ -90,7 +90,7 @@ trailnote search token hết hạn
 
 ## Kết nối agent qua MCP
 
-`trailnote mcp` chạy một MCP server qua stdio. Agent có 5 công cụ: `list_notes`, `search_notes`, `read_note`, `create_note`, `edit_note`. `edit_note` chỉ thay một đoạn và giữ nguyên phần còn lại; đoạn đó đã bị nơi khác sửa thì không ghi gì. Không có công cụ xoá. Ghi chú có vẻ chứa thông tin đăng nhập (API key, token GitHub hay AWS, private key, mật khẩu nằm trong URL) bị từ chối, để nó không lọt vào file được commit.
+`trailnote mcp` chạy một MCP server qua stdio. Agent có 5 công cụ: `list_notes`, `search_notes`, `read_note`, `create_note`, `edit_note`. `edit_note` chỉ thay một đoạn và giữ nguyên phần còn lại; đoạn đó đã bị nơi khác sửa thì không ghi gì. Không có công cụ xoá. Ghi chú có vẻ chứa thông tin đăng nhập (API key, token GitHub, AWS hay npm, private key, mật khẩu nằm trong URL hoặc gán cho biến như `DB_PASSWORD`) bị từ chối, để nó không lọt vào file được commit.
 
 Cần cài lệnh `trailnote` vào PATH trước (`cargo install --path crates/trailnote-cli`).
 

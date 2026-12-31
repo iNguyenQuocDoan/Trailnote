@@ -117,26 +117,29 @@ pub(crate) fn find(memory_dir: &Path, notes: &[(String, String)]) -> Vec<Problem
 fn visible_lines(text: &str) -> Vec<(usize, String)> {
     let body = frontmatter::parse(text).1;
     let skipped = text.lines().count() - body.lines().count();
-    let mut lines = Vec::new();
+    visible_body(body).map(|(i, _, visible)| (skipped + i + 1, visible)).collect()
+}
+
+/// The visible lines of a note without its frontmatter: number from 0, as written, and what is seen of it.
+pub(crate) fn visible_body(body: &str) -> impl Iterator<Item = (usize, &str, String)> {
     let mut fence: Option<&str> = None;
     let mut in_comment = false;
-    for (i, line) in body.lines().enumerate() {
+    body.lines().enumerate().filter_map(move |(i, line)| {
         let trimmed = line.trim_start();
         if let Some(open) = fence {
             if trimmed.starts_with(open) && trimmed.trim_end().chars().all(|c| open.starts_with(c)) {
                 fence = None;
             }
-            continue;
+            return None;
         }
         let ticks = trimmed.len() - trimmed.trim_start_matches(['`', '~']).len();
         // A line such as ```` ```code``` ```` is not the start of a block.
         if !in_comment && ticks >= 3 && !trimmed[ticks..].contains('`') {
             fence = Some(&trimmed[..ticks]);
-            continue;
+            return None;
         }
-        lines.push((skipped + i + 1, visible_part(line, &mut in_comment)));
-    }
-    lines
+        Some((i, line, visible_part(line, &mut in_comment)))
+    })
 }
 
 fn visible_part(line: &str, in_comment: &mut bool) -> String {

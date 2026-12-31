@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
 use crate::check::{self, Fault, Problem};
-use crate::words::Text;
+use crate::words::{Text, normalized};
 use crate::{agents, files, frontmatter};
 
 pub const MEMORY_DIR: &str = ".memory";
@@ -253,6 +253,10 @@ impl Workspace {
     /// Creates a new note. Fails if a note with that name exists.
     pub fn create(&self, id: &str, content: &str) -> Result<Doc> {
         let path = self.note_path(id)?;
+        let folders = path.strip_prefix(self.memory_dir())?.parent().into_iter().flatten();
+        if let Some(folder) = folders.map(|f| f.to_string_lossy()).find(|f| is_skipped(f)) {
+            bail!("notes in a folder named {folder:?} are not listed or searched; use another folder");
+        }
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
@@ -344,7 +348,7 @@ impl Workspace {
     /// If there are none, the notes with the most of its words, but at least half of them.
     /// Those with the most words in a single line come first.
     pub fn search(&self, query: &str) -> Result<Vec<SearchResult>> {
-        let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+        let words: Vec<String> = query.split_whitespace().map(|w| normalized(bare_word(w))).collect();
         if words.is_empty() {
             bail!("search query is empty");
         }
@@ -454,11 +458,19 @@ impl Workspace {
     }
 }
 
+/// A word of a query without the quotes, brackets and sentence marks around it. `.env` and `#12` stay.
+fn bare_word(word: &str) -> &str {
+    const AROUND: &str = "\"'`“”‘’«»()[]{}<>";
+    let bare = word
+        .trim_start_matches(|c| AROUND.contains(c))
+        .trim_end_matches(|c| AROUND.contains(c) || ".,;:!?…".contains(c));
+    if bare.is_empty() { word } else { bare }
+}
+
 fn doc_from(id: &str, text: &str) -> Doc {
     let (meta, body) = frontmatter::parse(text);
-    let title = body
-        .lines()
-        .find_map(|line| line.strip_prefix("# "))
+    let title = check::visible_body(body)
+        .find_map(|(_, line, visible)| line.strip_prefix("# ").filter(|_| visible.starts_with("# ")))
         .map(str::trim)
         .filter(|t| !t.is_empty())
         .map(str::to_string)
@@ -491,7 +503,7 @@ fn markdown_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
         let name = entry.file_name();
         let name = name.to_string_lossy();
         if entry.file_type()?.is_dir() {
-            if !name.starts_with('.') && !SKIP_DIRS.contains(&name.as_ref()) {
+            if !is_skipped(&name) {
                 markdown_files(&path, out)?;
             }
         } else if is_markdown(&path) {
@@ -499,6 +511,11 @@ fn markdown_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Folders whose notes are never read. Windows opens `target` for `target.`.
+fn is_skipped(folder: &str) -> bool {
+    folder.starts_with('.') || SKIP_DIRS.contains(&folder.trim_end_matches('.'))
 }
 
 fn free_name(path: &Path) -> PathBuf {
@@ -713,6 +730,47 @@ mod tests {
         assert!(err.contains("already exists"), "{err}");
         assert_eq!(ws.read("ideas/first").unwrap(), "# First idea\n");
         assert!(ws.create("../escape", "x").is_err());
+    }
+
+    #[test]
+    fn create_refuses_folders_that_are_not_listed() {
+        let (_dir, ws) = setup();
+        for id in ["target/deploy", "node_modules/x", ".draft/idea", "notes/target/x", "target./x"] {
+            let err = ws.create(id, "# Lost\n").unwrap_err().to_string();
+            assert!(err.contains("folder"), "{id}: {err}");
+        }
+        assert_eq!(fs::read_dir(ws.memory_dir()).unwrap().count(), 1, "only the index");
+        // Only folders are skipped, not notes with such a name.
+        for id in ["target", ".draft", "targets/x"] {
+            ws.create(id, "# Kept\n").unwrap();
+        }
+        assert_eq!(ws.docs().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn a_title_is_not_taken_from_code_or_comments() {
+        for (text, title) in [
+            ("```sh\n# install deps\n```\n\n# Real\n", "Real"),
+            ("<!--\n# Example\n-->\r\n# Real\r\n", "Real"),
+            ("---\ntags: [a]\n---\n---\n# `cargo` <b>\n---\n", "`cargo` <b>"),
+            ("\u{feff}# Real\n", "Real"),
+            ("```\n# only code\n```\n", "n"),
+        ] {
+            assert_eq!(doc_from("n.md", text).title, title, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn punctuation_around_a_searched_word_is_ignored() {
+        let (_dir, ws) = setup();
+        ws.create("a", "# A\nLỗi bộ nhớ đệm, xem .env và #403\n").unwrap();
+        for query in ["đệm?", "\"bộ nhớ đệm\"", "“đệm”", "(lỗi), đệm!", ".env", "#403.", "`đệm`:"] {
+            let found = ws.search(query).unwrap();
+            assert!(found.len() == 1 && found[0].missing.is_empty(), "{query}");
+        }
+        assert!(ws.search("???").unwrap().is_empty());
+        assert!(ws.search("#40").unwrap()[0].missing.is_empty());
+        assert!(ws.search("env5?").unwrap().is_empty());
     }
 
     #[test]

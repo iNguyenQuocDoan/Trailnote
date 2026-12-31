@@ -1,5 +1,13 @@
 //! How a word of a search query is looked for in a note.
 
+use unicode_normalization::{UnicodeNormalization, is_nfc};
+
+/// In lower case, with each letter and its marks stored as one character.
+pub(crate) fn normalized(text: &str) -> String {
+    let lower = text.to_lowercase();
+    if is_nfc(&lower) { lower } else { lower.nfc().collect() }
+}
+
 /// Text prepared for searching: in lower case, with and without Vietnamese marks.
 pub(crate) struct Text {
     lower: String,
@@ -8,12 +16,12 @@ pub(crate) struct Text {
 
 impl Text {
     pub fn new(text: &str) -> Self {
-        let lower = text.to_lowercase();
+        let lower = normalized(text);
         let plain = without_marks(&lower);
         Self { lower, plain }
     }
 
-    /// A word typed without marks also finds the words that have them: `bo nho` finds `bộ nhớ`.
+    /// Whether it has a [`normalized`] word. One typed without marks also finds the words that have them: `bo nho` finds `bộ nhớ`.
     pub fn has(&self, word: &str) -> bool {
         let text = if without_marks(word) == word { &self.plain } else { &self.lower };
         // Up to three letters are in the middle of too many words: `ram` in `params`.
@@ -59,6 +67,18 @@ mod tests {
             assert!(!text.has(word), "{word}");
         }
         assert!(Text::new("bo\u{323}\u{302} nho\u{31b}\u{301}").has("nho"));
+    }
+
+    #[test]
+    fn marks_match_however_they_are_stored() {
+        // One character, letter and marks apart, and the mix some Vietnamese keyboards type.
+        let forms = ["bộ", "bo\u{323}\u{302}", "bô\u{323}"];
+        for text in forms {
+            for word in forms {
+                assert!(Text::new(text).has(&normalized(word)), "{word:?} in {text:?}");
+            }
+            assert!(!Text::new(text).has("bố"), "{text:?}");
+        }
     }
 
     #[test]

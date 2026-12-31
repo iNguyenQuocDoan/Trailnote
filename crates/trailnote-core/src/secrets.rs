@@ -2,8 +2,9 @@
 //! that often get committed, so a token written into one is a leak.
 //!
 //! Only shapes that are almost never anything else are matched: known token
-//! prefixes, PEM private keys and passwords inside URLs. A word like
-//! "password" on its own is fine, so notes can still talk about secrets.
+//! prefixes, PEM private keys, and passwords inside URLs or given to variables
+//! such as `DB_PASSWORD`. A word like "password" on its own is fine, so notes
+//! can still talk about secrets.
 
 /// A credential found in the text. The value itself is not kept, so it
 /// cannot end up in an error message or a log.
@@ -32,18 +33,23 @@ fn line_secret(line: &str) -> Option<&'static str> {
     if url_password(line) {
         return Some("password in a URL");
     }
+    if variable_password(line) {
+        return Some("password");
+    }
     None
 }
 
 fn token_kind(word: &str) -> Option<&'static str> {
     let len = word.len();
     // Random keys mix letters and digits; long kebab-case names do not.
-    let random = word.chars().any(|c| c.is_ascii_digit()) && word.chars().any(|c| c.is_ascii_alphabetic());
+    let random = has_letters_and_digits(word);
     let starts = |prefixes: &[&str]| prefixes.iter().any(|p| word.starts_with(p));
     if len == 20 && starts(&["AKIA", "ASIA"]) && word.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) {
         Some("AWS access key")
     } else if len >= 40 && starts(&["ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_"]) {
         Some("GitHub token")
+    } else if len == 40 && starts(&["npm_"]) && word[4..].chars().all(|c| c.is_ascii_alphanumeric()) {
+        Some("npm token")
     } else if len >= 26 && starts(&["glpat-"]) {
         Some("GitLab token")
     } else if len >= 20 && random && starts(&["xoxb-", "xoxp-", "xoxa-", "xoxr-", "xoxs-"]) {
@@ -59,6 +65,10 @@ fn token_kind(word: &str) -> Option<&'static str> {
     } else {
         None
     }
+}
+
+fn has_letters_and_digits(word: &str) -> bool {
+    word.chars().any(|c| c.is_ascii_digit()) && word.chars().any(|c| c.is_ascii_alphabetic())
 }
 
 fn is_jwt(word: &str) -> bool {
@@ -77,6 +87,17 @@ fn url_password(line: &str) -> bool {
         let Some((userinfo, _host)) = authority.rsplit_once('@') else { return false };
         let Some((_user, password)) = userinfo.split_once(':') else { return false };
         !is_placeholder(password)
+    })
+}
+
+/// `DB_PASSWORD=value` or `DB_PASSWORD: value`, where the value does not look like a word or code.
+fn variable_password(line: &str) -> bool {
+    let quote_or_space = |c: char| c.is_whitespace() || "\"'`".contains(c);
+    ["PASSWORD", "PASSWD"].iter().flat_map(|name| line.match_indices(name)).any(|(at, name)| {
+        let rest = line[at + name.len()..].trim_start_matches(quote_or_space);
+        let Some(value) = rest.strip_prefix(['=', ':']) else { return false };
+        let value = value.trim_start_matches(quote_or_space).split(quote_or_space).next().unwrap_or("");
+        value.len() >= 8 && has_letters_and_digits(value) && !value.contains('(') && !is_placeholder(value)
     })
 }
 
@@ -112,6 +133,7 @@ mod tests {
         assert_eq!(kind(&fake(&["\"sk-ant-", "api03-AbCdEf0123456789AbCdEf0123456789xyz\""])), Some("Anthropic API key"));
         assert_eq!(kind(&fake(&["OPENAI_API_KEY=sk-", "proj-AbCdEf0123456789AbCdEf0123456789xyzw"])), Some("API key"));
         assert_eq!(kind(&fake(&["sk_", "live_", "4eC39HqLyjWDarjtT1zdp7dc"])), Some("Stripe live key"));
+        assert_eq!(kind(&fake(&["//registry.npmjs.org/:_authToken=npm_", "16C7e42F292c6912E7710c838347Ae178B4a"])), Some("npm token"));
         assert_eq!(kind(&fake(&["AIza", "SyDaGmWKa4JsXZ-HjGw7ISLn_3namBGewQe"])), Some("Google API key"));
     }
 
@@ -121,6 +143,13 @@ mod tests {
         let jwt = fake(&["Authorization: Bearer ", "eyJhbGciOiJIUzI1NiJ9", ".eyJzdWIiOiIxMjM0NTY3ODkwIn0", ".dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"]);
         assert_eq!(kind(&jwt), Some("JSON web token"));
         assert_eq!(kind(&fake(&["DATABASE_URL=postgres://app:", "Xk29fj3", "@db.example.com/main"])), Some("password in a URL"));
+    }
+
+    #[test]
+    fn finds_passwords_in_environment_variables() {
+        for line in ["DB_PASSWORD=", "export PGPASSWORD='", "POSTGRES_PASSWORD: ", "\"DB_PASSWORD\": \"", "- `MYSQL_ROOT_PASSWD = "] {
+            assert_eq!(kind(&fake(&[line, "Xk29fj3qLm"])), Some("password"), "{line}");
+        }
     }
 
     #[test]
@@ -139,6 +168,10 @@ mod tests {
             "sk-learn-is-a-python-library-for-machine-learning-models",
             "Branch ghp_ prefix explained; AKIA keys are 20 characters.",
             "version 1.2.3 and file.name.md",
+            "Set DB_PASSWORD, or DB_PASSWORD= to turn it off. DB_PASSWORD: see the vault, entry db2",
+            "DB_PASSWORD=<8 to 64 letters> DB_PASSWORD=$PASS1234 DB_PASSWORD=changeme DB_PASSWORD=postgres",
+            "PASSWORD=read_secret(name1) and if PASSWORD == input1234 and MAX_PASSWORDS=12345678a",
+            "npm_config_registry and npm_package_version",
         ] {
             assert_eq!(find_secret(text), None, "{text}");
         }
