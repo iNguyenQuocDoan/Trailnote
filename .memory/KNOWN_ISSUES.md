@@ -301,7 +301,7 @@ Chờ trang có địa chỉ `tauri.localhost` rồi mới đọc, ghi lại `la
 ## ISSUE-014: ghi chú báo đã tạo nhưng không tìm lại được
 
 - Date: 2026-12-31
-- Status: Resolved (có từ bản sau 0.1.2)
+- Status: Resolved (có từ 0.1.3)
 - Severity: cao, agent tưởng đã lưu
 - Affected: 0.1.2 trở về trước, `create_note` của MCP và **Ghi chú mới** trong app
 
@@ -320,7 +320,7 @@ Tên như `target/deploy`, `node_modules/x`, `.draft/idea` thì báo "Created", 
 ## ISSUE-015: tìm kiếm, tiêu đề và bộ chặn mật khẩu bỏ sót
 
 - Date: 2026-12-31
-- Status: Resolved (có từ bản sau 0.1.2)
+- Status: Resolved (có từ 0.1.3)
 - Severity: trung bình
 - Affected: 0.1.2 trở về trước
 
@@ -344,7 +344,7 @@ Còn lại: `password=...` viết thường và mật khẩu chỉ có chữ th�
 ## ISSUE-016: app mất chữ đang gõ, hoặc ghi nội dung ghi chú này vào ghi chú khác
 
 - Date: 2026-12-31
-- Status: Resolved (có từ bản sau 0.1.2)
+- Status: Resolved (có từ 0.1.3)
 - Severity: cao, mất dữ liệu
 - Affected: `trailnote-app` 0.1.2 trở về trước
 
@@ -366,7 +366,7 @@ Sau `await`, hàm làm việc với ghi chú đang mở so `state.note` với l�
 ## ISSUE-017: không lấy được khoá thì vẫn ghi, file bị chặn thì để lại file tạm
 
 - Date: 2026-12-31
-- Status: Resolved (có từ bản sau 0.1.2)
+- Status: Resolved (có từ 0.1.3)
 - Severity: trung bình
 - Affected: 0.1.2
 
@@ -409,7 +409,7 @@ Làm ở worktree thì đặt `CARGO_TARGET_DIR` sang ổ C, xong thì xoá.
 ## ISSUE-019: đóng cửa sổ app thì mất chữ chưa lưu
 
 - Date: 2026-12-31
-- Status: Resolved (có từ bản sau 0.1.2)
+- Status: Resolved (có từ 0.1.3)
 - Severity: cao, mất dữ liệu
 - Affected: `trailnote-app` 0.1.2 trở về trước
 
@@ -425,7 +425,7 @@ Hai test `closing the window ...` trong `ui.test.mjs`. Test này không thấy �
 ## ISSUE-020: MCP trả về cả dòng dài và cả danh sách heading
 
 - Date: 2026-12-31
-- Status: Resolved (có từ bản sau 0.1.2)
+- Status: Resolved (có từ 0.1.3)
 - Severity: trung bình, tốn ngữ cảnh của agent
 - Affected: `search_notes`, `read_note` 0.1.2 trở về trước
 
@@ -441,7 +441,7 @@ Các test `search_shows_the_part_of_a_long_line_*`, `read_section_lists_*`, `a_l
 ## ISSUE-021: form phân loại, tag, trạng thái trong app không theo kịp file
 
 - Date: 2026-12-31
-- Status: Resolved (có từ bản sau 0.1.2)
+- Status: Resolved (có từ 0.1.3)
 - Severity: cao, đổi sai trạng thái ghi chú mà không báo
 - Affected: `trailnote-app` trên `main` từ `ea4bbcc` với trạng thái và ngày kiểm tra
 
