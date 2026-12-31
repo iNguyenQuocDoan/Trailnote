@@ -10,6 +10,7 @@ category: tiến độ
 ## In Progress
 | Việc | Trạng thái | Đang chờ gì | Bước tiếp theo |
 |------|------------|-------------|----------------|
+| Phát hành 0.1.3 | Đang làm, chủ repo đã đồng ý ngày 2026-12-31. Đã đóng gói và thử gói trên máy | CI trên `23b4f2e` | Đủ bốn job xanh thì gắn tag `v0.1.3` vào đúng `23b4f2e`, làm tiếp bước 5 và 6 trong `RELEASING.md` |
 | Cài thử `.mcpb` trong Claude Desktop | Đang làm | Chủ repo cài file trong app | Kiểm tra log và gọi tool trong Claude Desktop |
 | Đăng lên awesome-mcp-servers | Tạm dừng | Danh sách chỉ nhận server đã có trang trên Glama; chủ repo thêm repo trên glama.ai | Soạn dòng mục "Knowledge & Memory", chủ repo duyệt rồi mới mở PR |
 
