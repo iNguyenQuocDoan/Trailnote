@@ -296,4 +296,47 @@ So khớp chuỗi con ở bất kỳ vị trí nào, có dấu và không dấu 
 `TRAILNOTE_HOME` riêng không tách `localStorage` của app. Script đọc `localStorage` khi trang chưa tải xong, bị `SecurityError`, nên không có gì để trả lại.
 
 ### Prevention
-Chờ trang có địa chỉ `tauri.localhost` rồi mới đọc, ghi lại `lang` và `project`, thử xong trả về. App ghi đè `project` mỗi lần mở một dự án, nên trả về là bước cuối.
+Chờ trang có địa chỉ `tauri.localhost` rồi mới đọc, ghi lại `lang` và `project`, thử xong trả về. App ghi đè `project` mỗi lần mở một dự án, nên trả về là bước cuối. Cách gọn hơn, thử ngày 2026-12-31: đặt `WEBVIEW2_USER_DATA_FOLDER` sang một thư mục tạm thì app dùng `localStorage` riêng, không phải trả lại gì.
+
+## ISSUE-014: ghi chú báo đã tạo nhưng không tìm lại được
+
+- Date: 2026-12-31
+- Status: Resolved (có từ bản sau 0.1.2)
+- Severity: cao, agent tưởng đã lưu
+- Affected: 0.1.2 trở về trước, `create_note` của MCP và **Ghi chú mới** trong app
+
+### Problem
+Tên như `target/deploy`, `node_modules/x`, `.draft/idea` thì báo "Created", nhưng `list_notes`, `search_notes`, `INDEX.md` không có, `check` cũng không báo. Trên Windows, `target./x` rơi vào đúng thư mục `target`.
+
+### Root Cause
+`markdown_files` bỏ qua thư mục ẩn, `target`, `node_modules`, kể cả bên trong `.memory/`. `create` không biết danh sách đó.
+
+### Fix
+`create` từ chối các thư mục này, dùng chung `is_skipped` với `markdown_files`. Quét 10 dự án của chủ repo: không ghi chú nào nằm trong các thư mục đó.
+
+### Prevention
+`workspace::tests::create_refuses_folders_that_are_not_listed`.
+
+## ISSUE-015: tìm kiếm, tiêu đề và bộ chặn mật khẩu bỏ sót
+
+- Date: 2026-12-31
+- Status: Resolved (có từ bản sau 0.1.2)
+- Severity: trung bình
+- Affected: 0.1.2 trở về trước
+
+### Problem
+- `quokka?` hoặc cụm trong ngoặc kép không ra gì.
+- Gõ có dấu không ra ghi chú lưu chữ và dấu tách rời (NFD, "Unicode tổ hợp").
+- Tiêu đề lấy cả dòng `# ` trong khối code và trong `<!-- -->`.
+- `create_note`, `edit_note` nhận `DB_PASSWORD=...` và token `npm_...`.
+
+### Root Cause
+Từ khoá chỉ được tách theo dấu cách. Chữ không được đưa về một dạng Unicode trước khi so. `doc_from` đọc mọi dòng. `secrets.rs` chưa có hai dạng này.
+
+### Fix
+`bare_word` bỏ dấu câu quanh từ, giữ `.env` và `#12`. `words::normalized` đưa về NFC bằng crate `unicode-normalization`. Tiêu đề dùng chung `check::visible_body`. Mật khẩu chỉ bị chặn khi biến viết hoa kết thúc bằng `PASSWORD` hoặc `PASSWD` và giá trị dài từ 8 ký tự, có cả chữ và số. 89 ghi chú thật: không cái nào bị chặn nhầm.
+
+Còn lại: `password=...` viết thường và mật khẩu chỉ có chữ thì không bị chặn.
+
+### Prevention
+`words::tests::marks_match_however_they_are_stored`, `workspace::tests::punctuation_around_a_searched_word_is_ignored`, `workspace::tests::a_title_is_not_taken_from_code_or_comments`, `secrets::tests::finds_passwords_in_environment_variables`.
