@@ -8,6 +8,7 @@
 
 ## kiểm thử
 
+- [Lái app thật bằng script](<APP_TESTING.md>)
 - [Testing](<TESTING.md>)
 
 ## lỗi đã gặp
