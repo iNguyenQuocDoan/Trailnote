@@ -8,12 +8,12 @@
     "source": "github",
     "id": "1503388056"
   },
-  "version": "0.1.2",
+  "version": "0.1.3",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/iNguyenQuocDoan/Trailnote/releases/download/v0.1.2/trailnote-0.1.2-windows-x64.mcpb",
-      "fileSha256": "b016daa6ea4e39d3860978da7f4cf5cebf7026037d8b842da02ef8de8e5c440a",
+      "identifier": "https://github.com/iNguyenQuocDoan/Trailnote/releases/download/v0.1.3/trailnote-0.1.3-windows-x64.mcpb",
+      "fileSha256": "d6cb27b6f254a5d84c5f1139c0cc5b67182c3dd330be0706eaf5a7e4144b5e7b",
       "transport": {
         "type": "stdio"
       }

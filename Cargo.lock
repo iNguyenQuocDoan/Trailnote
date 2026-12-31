@@ -3513,7 +3513,7 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
 name = "trailnote-app"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "notify",
@@ -3526,7 +3526,7 @@ dependencies = [
 
 [[package]]
 name = "trailnote-cli"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "clap",
@@ -3537,7 +3537,7 @@ dependencies = [
 
 [[package]]
 name = "trailnote-core"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "serde",

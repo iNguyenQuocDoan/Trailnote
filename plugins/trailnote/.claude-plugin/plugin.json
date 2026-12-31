@@ -1,6 +1,6 @@
 {
   "name": "trailnote",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Per-project memory kept as Markdown in .memory/, served to Claude over a local MCP server. No account, no cloud.",
   "author": {
     "name": "iNguyenQuocDoan",
