@@ -457,3 +457,25 @@ Các test `search_shows_the_part_of_a_long_line_*`, `read_section_lists_*`, `a_l
 
 ### Prevention
 Các test `details ...` trong `ui.test.mjs`. Đã thử trên app thật ở Windows 11. Gán `updateMeta = () => {}` trong trang thì cả hai lỗi hiện lại.
+
+## ISSUE-022: tìm kiếm chọn ghi chú dài có đủ từ nằm rải rác, bỏ qua ghi chú đúng
+
+- Date: 2026-12-31
+- Status: Open
+- Severity: trung bình, agent trả lời sai mà vẫn chắc chắn
+- Affected: `search_notes`, `trailnote search`, 0.1.3 trở về trước
+
+### Problem
+Hỏi "Mở app để thử thì nó thoát ngay, báo tài nguyên đang được dùng": sai 3/4 lượt benchmark (Haiku 1/2, Sonnet 2/2). Câu trả lời nằm ở `APP_TESTING.md`, agent lại lấy nguyên nhân của ISSUE-002.
+
+### Steps to Reproduce
+Trên ghi chú ở `9cdfccd`: `trailnote search tài nguyên đang được dùng` chỉ ra `KNOWN_ISSUES.md`. `trailnote search resource in use` và `trailnote search app thoát ngay` ra đúng `APP_TESTING.md`.
+
+### Root Cause
+Ghi chú đúng chép lỗi bằng tiếng Anh nên thiếu từ tiếng Việt. `KNOWN_ISSUES.md` dài, có đủ các từ nhưng ở những dòng khác nhau, nên được coi là khớp mọi từ và không có gợi ý ghi chú gần đúng.
+
+### Fix
+Chưa sửa. Trước mắt: ghi lỗi bằng thông báo gốc thì thêm một câu tả triệu chứng bằng ngôn ngữ của ghi chú.
+
+### Prevention
+Câu `app-exits` trong `bench/questions.json`.

@@ -15,10 +15,10 @@ category: tiến độ
 
 ## Next
 - Việc sẽ làm sau, theo thứ tự ưu tiên:
-  1. Benchmark đọc cả bộ ghi chú so với đọc mục lục rồi mở đúng mục: số token và tỉ lệ trả lời đúng.
+  1. Hai điểm yếu benchmark làm lộ ra: ISSUE-022, và Haiku trả lời "không có trong ghi chú" mà chưa tra (4/40 lượt).
 - Hoãn theo ý chủ repo ngày 2026-12-31, làm Windows trước: bản dựng sẵn cho macOS và Linux.
 
 ## Done
 Chỉ ghi việc có trên `main` mà chưa phát hành. Việc cũ hơn xem các bản phát hành và `git log`. Cách phát hành ở `RELEASING.md`.
 
-Chưa có gì sau 0.1.3.
+- 2026-12-31: benchmark trong `bench/`, kết quả ở `docs/benchmark.md`. Qua MCP, ngữ cảnh ít hơn nạp cả bộ 71% (Haiku) và 77% (Sonnet), đúng 35/40 và 38/40 so với 40/40.

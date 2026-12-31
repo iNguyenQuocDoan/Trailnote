@@ -22,7 +22,7 @@ Viết cho Windows, macOS và Linux. Hiện mới chạy thử trên Windows 11.
 
 Vẫn dùng CLAUDE.md được. Trailnote lo phần CLAUDE.md không làm:
 
-- **CLAUDE.md được nạp nguyên file vào mọi phiên.** Nó hợp với một trang luật cố định. Quyết định, nguyên nhân lỗi và tiến độ tích lại qua nhiều tháng thì không nhét vừa. Trailnote để mỗi ghi chú một file, kèm mục lục, nên agent chỉ mở những ghi chú việc đang làm cần tới.
+- **CLAUDE.md được nạp nguyên file vào mọi phiên.** Nó hợp với một trang luật cố định. Quyết định, nguyên nhân lỗi và tiến độ tích lại qua nhiều tháng thì không nhét vừa. Trailnote để mỗi ghi chú một file, kèm mục lục, nên agent chỉ mở những ghi chú việc đang làm cần tới. Trên ghi chú của chính repo này, Sonnet 5 trả lời đúng 38/40 câu với khoảng 3.900 token trong ngữ cảnh. Nạp hết ghi chú thì đúng 40/40, tốn khoảng 17.400 token. Xem [benchmark](docs/benchmark.md) (tiếng Anh).
 - **Auto memory của Claude Code nằm trên máy bạn, ngoài repo.** Người khác trong nhóm và CI không thấy. `.memory/` được commit cùng code, nên cả nhóm đọc cùng một bộ ghi chú và duyệt thay đổi trong pull request.
 - **CLAUDE.md chỉ dành cho Claude Code.** `.memory/` là Markdown thường kèm một đoạn trong `AGENTS.md`, nên Codex, Cursor và các agent khác đọc chung.
 

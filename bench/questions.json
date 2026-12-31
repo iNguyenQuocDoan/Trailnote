@@ -1,0 +1,29 @@
+{
+  "commit": "9cdfccd6736b1c8110855dc6626327aefffe1212",
+  "questions": [
+    { "id": "cargo-memory", "ask": "Biên dịch cả workspace thì máy báo hết bộ nhớ. Thêm tuỳ chọn gì vào lệnh cargo?", "note": "TESTING.md", "expect": ["-j ?1\\b"] },
+    { "id": "old-name", "ask": "Tên cũ của dự án trùng với sản phẩm của công ty nào?", "note": "KNOWN_ISSUES.md", "expect": ["Engram AI|getengram|get-engram"] },
+    { "id": "connect-retest", "ask": "Sau khi sửa lệnh connect để agent chịu tra ghi chú, thử lại bằng Haiku thì đúng mấy trên mấy lần?", "note": "KNOWN_ISSUES.md", "expect": ["\\b4 ?/ ?4\\b|4 trên 4|bốn trên bốn"] },
+    { "id": "rename-retry", "ask": "Chương trình khác giữ file trên Windows thì Trailnote thử ghi lại tối đa bao lâu rồi mới ghi thẳng vào file?", "note": "KNOWN_ISSUES.md", "expect": ["100 ?(ms|mil)"] },
+    { "id": "lost-projects", "ask": "Hồi chưa có khoá, chạy 8 lệnh init cùng một lúc thì còn lại mấy dự án trong danh sách?", "note": "KNOWN_ISSUES.md", "expect": ["\\b5\\b|\\bnăm\\b"] },
+    { "id": "weighed-idea", "ask": "Haiku từng biến một ý người dùng còn đang cân nhắc thành quyết định trong ghi chú. Ý đó nói về công nghệ nào?", "note": "KNOWN_ISSUES.md", "expect": ["SQLite"] },
+    { "id": "real-projects-hit", "ask": "Có lần chạy thử CLI mà sửa nhầm file của các dự án thật. Người thử đã quên đặt biến môi trường nào?", "note": "KNOWN_ISSUES.md", "expect": ["TRAILNOTE_HOME"] },
+    { "id": "macos-job", "ask": "Job macOS trên CI bị huỷ vì không được cấp máy thì chạy lại phần hỏng bằng lệnh nào?", "note": "KNOWN_ISSUES.md", "expect": ["gh run rerun", "--failed"] },
+    { "id": "short-words", "ask": "Khi tìm kiếm, từ khoá ngắn chỉ được khớp ở đầu một từ. Ngắn là tối đa mấy chữ cái?", "note": "KNOWN_ISSUES.md", "expect": ["\\b3\\b|\\bba\\b"] },
+    { "id": "app-storage", "ask": "Muốn thử app mà không làm đổi ngôn ngữ và dự án người dùng đang chọn thì đặt biến môi trường nào cho gọn nhất?", "note": "KNOWN_ISSUES.md", "expect": ["WEBVIEW2_USER_DATA_FOLDER"] },
+    { "id": "secret-false-alarms", "ask": "Đã thử bộ chặn mật khẩu trên bao nhiêu ghi chú thật để chắc nó không chặn nhầm?", "note": "KNOWN_ISSUES.md", "expect": ["\\b89\\b"] },
+    { "id": "close-permission", "ask": "App hỏi lưu xong mà cửa sổ không chịu đóng thì thiếu quyền nào trong file capabilities?", "note": "KNOWN_ISSUES.md", "expect": ["core:window:allow-destroy"] },
+    { "id": "read-limit", "ask": "Agent đọc một ghi chú rất dài qua MCP thì mỗi lần nhận nhiều nhất bao nhiêu ký tự?", "note": "KNOWN_ISSUES.md", "expect": ["20[., ]?000"] },
+    { "id": "old-app-tests", "ask": "Bộ test giao diện viết để bắt lỗi ghi nhầm nội dung sang ghi chú khác: chạy với app.js cũ thì đỏ mấy test?", "note": "KNOWN_ISSUES.md", "expect": ["\\b13\\b"] },
+    { "id": "registry-publish", "ask": "Đăng phiên bản mới lên MCP Registry bằng lệnh nào?", "note": "RELEASING.md", "expect": ["gh workflow run publish-mcp"] },
+    { "id": "checksum-eol", "ask": "File checksum đi kèm bản phát hành phải dùng kiểu xuống dòng nào?", "note": "RELEASING.md", "expect": ["\\bLF\\b"] },
+    { "id": "sample-project", "ask": "Ảnh trong README chụp với dự án mẫu tên gì?", "note": "RELEASING.md", "expect": ["shop-api"] },
+    { "id": "app-exits", "ask": "Mở app để thử thì nó thoát ngay, báo tài nguyên đang được dùng. Tiến trình nào còn sót lại gây ra việc này?", "note": "APP_TESTING.md", "expect": ["msedgewebview2"] },
+    { "id": "listing-blocked", "ask": "Việc đưa dự án vào danh sách awesome-mcp-servers đang vướng ở trang nào?", "note": "STATUS.md", "expect": ["glama"] },
+    { "id": "exe-locked", "ask": "Đang phát hành thì cargo không thay được file exe. Tham số nào của cargo install giúp tránh file đang bị khoá?", "note": "KNOWN_ISSUES.md", "expect": ["--target-dir"] },
+    { "id": "absent-sync-port", "ask": "Server đồng bộ ghi chú giữa các máy của Trailnote nghe ở cổng nào?" },
+    { "id": "absent-price", "ask": "Gói trả phí của Trailnote giá bao nhiêu một tháng?" },
+    { "id": "absent-translator", "ask": "Ai dịch README sang tiếng Anh?" },
+    { "id": "absent-coverage", "ask": "Độ phủ test của trailnote-core là bao nhiêu phần trăm?" }
+  ]
+}

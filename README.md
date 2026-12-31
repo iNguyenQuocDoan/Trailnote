@@ -32,7 +32,7 @@ Each project keeps its memory as plain Markdown files in a `.memory/` folder, ne
 
 You can keep using CLAUDE.md. Trailnote covers what it does not:
 
-- **CLAUDE.md is loaded whole into every session.** It works for a page of standing rules. Months of decisions, bug causes and status updates do not fit there. Trailnote keeps one file per note and an index, so the agent opens only the notes the task needs.
+- **CLAUDE.md is loaded whole into every session.** It works for a page of standing rules. Months of decisions, bug causes and status updates do not fit there. Trailnote keeps one file per note and an index, so the agent opens only the notes the task needs. On this repository's own notes, Sonnet 5 answered 38 of 40 questions with about 3,900 tokens in context. With every note loaded it answered 40 of 40 with about 17,400. See the [benchmark](docs/benchmark.md).
 - **Claude Code's auto memory stays on your machine, outside the repository.** Teammates and CI never see it. `.memory/` is committed with the code, so the whole team reads the same notes and reviews changes to them in pull requests.
 - **CLAUDE.md is for Claude Code only.** `.memory/` is plain Markdown with a section in `AGENTS.md`, so Codex, Cursor and other agents read the same notes.
 
@@ -171,6 +171,7 @@ cargo test
 ## Documentation
 
 - [User guide](docs/guide.md) ([in Vietnamese](docs/huong-dan.md))
+- [Benchmark](docs/benchmark.md): tokens and right answers, compared with loading every note
 - [README in Vietnamese](README.vi.md)
 
 ## License
