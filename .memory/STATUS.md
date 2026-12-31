@@ -44,3 +44,4 @@ category: tiến độ
 - 2026-12-31: 0.1.2 đã lên MCP Registry bằng `publish-mcp.yml`, `isLatest: true`, `fileSha256` khớp.
 - 2026-12-31: `trailnote sync --all` trên 10 dự án của chủ repo: 9 dự án đổi mục Trailnote trong `AGENTS.md`, chữ ngoài mục giữ nguyên.
 - 2026-12-31: sửa ISSUE-014 và ISSUE-015, sửa `README.md` tiếng Anh còn ghi MCP không có công cụ sửa. Đã thử CLI, MCP và app thật trên Windows 11 ở cả hai ngôn ngữ. Có trên `main`, chưa phát hành.
+- 2026-12-31: sửa ISSUE-016 (app mất chữ đang gõ, ghi nhầm ghi chú) và ISSUE-017 (ghi khi không có khoá). Có test cho giao diện app, chạy trong CI. Test MCP báo đỏ khi README hoặc `mcpb/manifest.json` thiếu tên công cụ. Đã thử app thật trên Windows 11. Có trên `main`, chưa phát hành.

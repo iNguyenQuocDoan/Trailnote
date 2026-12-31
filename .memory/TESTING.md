@@ -8,12 +8,13 @@ category: kiểm thử
 ## Commands
 - Toàn bộ test: `cargo test --workspace -j 1`. Máy này hết paging file nếu chạy song song (KNOWN_ISSUES ISSUE-001).
 - Một test: `cargo test -p trailnote-cli mcp::tests::handshake_and_tool_list`
+- Test giao diện app (Node 22, không cần cài gói): `node --test crates/trailnote-app/tests/ui.test.mjs`
 - Lint: `cargo clippy --workspace --all-targets -j 1`
-- CI (`.github/workflows/ci.yml`): test `trailnote-core` và `trailnote-cli` trên Windows, macOS, Linux; build `trailnote-app` trên Windows. Không chạy khi commit chỉ đổi `.memory/`, `docs/` hoặc file `.md` ở gốc repo.
+- CI (`.github/workflows/ci.yml`): test `trailnote-core` và `trailnote-cli` trên Windows, macOS, Linux; chạy test giao diện và build `trailnote-app` trên Windows. Không chạy khi commit chỉ đổi `.memory/`, `docs/` hoặc file `.md` ở gốc repo.
 
 ## Layout
 - Unit test: module `tests` ở cuối từng file trong `crates/*/src/`.
-- Integration và E2E test: chưa có thư mục `tests/`. MCP được thử bằng cách gửi JSON-RPC vào `trailnote mcp` qua stdin.
+- Integration test: `crates/trailnote-cli/tests/writes.rs` chạy nhiều tiến trình `trailnote` thật. `crates/trailnote-app/tests/ui.test.mjs` chạy `ui/app.js` với trang giả, giữ câu trả lời của app lại để thử lúc nó về muộn. MCP được thử bằng cách gửi JSON-RPC vào `trailnote mcp` qua stdin.
 - Fixtures, dữ liệu mẫu: thư mục tạm bằng `tempfile`.
 
 ## What To Test
@@ -37,5 +38,5 @@ category: kiểm thử
 -->
 
 ## Known Gaps
-- Phần chưa có test: giao diện `trailnote-app`. Thử tay: chạy `target/debug/trailnote-app.exe` rồi bấm. Script click và chụp màn hình từng dùng không còn trên máy.
+- `ui.test.mjs` không kiểm tra bố cục, CSS và phần Rust của app. Thử tay: chạy `target/debug/trailnote-app.exe` rồi bấm. Script click và chụp màn hình từng dùng không còn trên máy.
 - Mới chỉ thử trên Windows 11.

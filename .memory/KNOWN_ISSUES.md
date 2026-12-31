@@ -340,3 +340,47 @@ Còn lại: `password=...` viết thường và mật khẩu chỉ có chữ th�
 
 ### Prevention
 `words::tests::marks_match_however_they_are_stored`, `workspace::tests::punctuation_around_a_searched_word_is_ignored`, `workspace::tests::a_title_is_not_taken_from_code_or_comments`, `secrets::tests::finds_passwords_in_environment_variables`.
+
+## ISSUE-016: app mất chữ đang gõ, hoặc ghi nội dung ghi chú này vào ghi chú khác
+
+- Date: 2026-12-31
+- Status: Resolved (có từ bản sau 0.1.2)
+- Severity: cao, mất dữ liệu
+- Affected: `trailnote-app` 0.1.2 trở về trước
+
+### Problem
+Câu trả lời của app về sau khi người dùng đã gõ tiếp hoặc mở thứ khác:
+- Agent sửa ghi chú đang mở, người dùng gõ trong lúc app đọc lại: chữ vừa gõ mất, không có cảnh báo.
+- Lưu A rồi mở B trước khi lưu xong: lần lưu sau ghi nội dung của B vào file A.
+- Tương tự khi mở ghi chú, đổi category, nhập file, kiểm tra ghi chú, đổi dự án.
+
+### Root Cause
+Các hàm trong `ui/app.js` kiểm tra `isDirty()` hoặc lấy `state.note` trước `await`, rồi sau `await` vẽ lại khung soạn thảo hoặc gán `state.note` mà không xem người dùng còn ở chỗ cũ không.
+
+### Fix
+Sau `await`, hàm làm việc với ghi chú đang mở so `state.note` với lúc bắt đầu. Hàm mở trang khác lấy số từ `newMove()` và chỉ vẽ khi số đó còn là số cuối. `leaveNote()` xoá khung soạn thảo ngay khi rời ghi chú. Thêm hàm `async` mới trong `app.js` thì theo cách này.
+
+### Prevention
+`crates/trailnote-app/tests/ui.test.mjs`: 15 test, `app.js` cũ đỏ 13. Đã thử app thật bằng cách giữ câu trả lời IPC lại qua CDP `Fetch`: bản cũ đúng 4/14 ca, bản mới 14/14.
+
+## ISSUE-017: không lấy được khoá thì vẫn ghi, file bị chặn thì để lại file tạm
+
+- Date: 2026-12-31
+- Status: Resolved (có từ bản sau 0.1.2)
+- Severity: trung bình
+- Affected: 0.1.2
+
+### Problem
+- Thư mục tạm không dùng được thì mọi lệnh vẫn ghi mà không có khoá, không báo gì. Các tiến trình lại ghi đè lên nhau như ISSUE-005.
+- File bị chương trình khác chặn giữa lúc ghi: lệnh báo lỗi nhưng để lại `.<tên>.<pid>.tmp` trong `.memory/`.
+
+### Root Cause
+`files::lock()` trả về `None` khi lỗi và nơi gọi bỏ qua. `files::write()` không dọn file tạm khi bước ghi thẳng không mở được file.
+
+### Fix
+`lock()` trả về lỗi, và các lệnh lấy khoá trước khi tạo file nên không để lại gì dở dang. Khi phải ghi thẳng, file tạm chỉ bị xoá sau khi nội dung mới đã xuống đĩa. Ghi dở mà lỗi thì thông báo ghi đường dẫn file tạm chứa đủ nội dung mới.
+
+Vẫn dùng một khoá chung cho mọi dự án: chưa thấy ai phải chờ, và đổi tên khoá thì bản mới không còn chờ các tiến trình 0.1.2 đang chạy.
+
+### Prevention
+`crates/trailnote-cli/tests/writes.rs` chạy nhiều tiến trình `trailnote` thật, bỏ khoá thì đỏ 3/3 lượt. `files::tests::a_file_that_gets_blocked_keeps_its_text`.
