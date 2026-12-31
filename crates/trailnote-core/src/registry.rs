@@ -175,6 +175,8 @@ pub fn init_project(
         .or_else(|| root.file_name().map(|n| n.to_string_lossy().into_owned()))
         .context("cannot pick a workspace name; pass one")?;
     reg.add(&name, &root)?;
+    // Fail before `.memory/` exists: with it, the next try would not copy the starter notes.
+    drop(files::lock()?);
     let kind = kind.or_else(|| (!root.join(MEMORY_DIR).exists()).then_some(Kind::Code));
     let ws = Workspace::init(&root)?;
     let mut copied = 0;
@@ -185,7 +187,7 @@ pub fn init_project(
         copied += ws.copy_notes_from(&thesis_template(home)?, RULES_FILE)?;
     }
     // Read again: another project may have been added while this one was set up.
-    let _guard = files::lock();
+    let _guard = files::lock()?;
     let mut reg = Registry::load(home)?;
     reg.add(&name, &root)?;
     reg.save()?;
@@ -194,7 +196,7 @@ pub fn init_project(
 
 /// Forgets a project. Its files stay where they are.
 pub fn forget_project(home: &Path, name: &str) -> Result<Entry> {
-    let _guard = files::lock();
+    let _guard = files::lock()?;
     let mut reg = Registry::load(home)?;
     let entry = reg.remove(name)?;
     reg.save()?;

@@ -214,6 +214,7 @@ impl Workspace {
             .filter(|(key, _)| !key.is_empty())
             .collect();
 
+        let guard = files::lock()?;
         let mem = self.memory_dir();
         let mut outcomes = Vec::new();
         for (source, rel, text) in plan {
@@ -243,6 +244,7 @@ impl Workspace {
             }
             outcomes.push(ImportOutcome::Imported { source, id });
         }
+        drop(guard);
 
         if outcomes.iter().any(|o| matches!(o, ImportOutcome::Imported { .. })) {
             self.write_index()?;
@@ -257,6 +259,7 @@ impl Workspace {
         if let Some(folder) = folders.map(|f| f.to_string_lossy()).find(|f| is_skipped(f)) {
             bail!("notes in a folder named {folder:?} are not listed or searched; use another folder");
         }
+        let guard = files::lock()?;
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
@@ -266,6 +269,7 @@ impl Workspace {
                 ErrorKind::AlreadyExists => anyhow::anyhow!("a note named {id:?} already exists"),
                 _ => anyhow::Error::new(e).context(format!("cannot write {}", path.display())),
             })?;
+        drop(guard);
         self.write_index()?;
         Ok(doc_from(&id_of(path.strip_prefix(self.memory_dir())?), content))
     }
@@ -328,7 +332,7 @@ impl Workspace {
     /// Reads a note, lets `change` make the new text, and writes that if it differs.
     fn rewrite(&self, id: &str, change: impl FnOnce(&str) -> Result<String>) -> Result<Doc> {
         let path = self.note_path(id)?;
-        let guard = files::lock();
+        let guard = files::lock()?;
         let text = fs::read_to_string(&path).with_context(|| format!("cannot read note {id:?}"))?;
         let new_text = change(&text)?;
         if new_text != text {
@@ -411,7 +415,7 @@ impl Workspace {
         if self.write_index()? {
             changed.push(format!("{MEMORY_DIR}/{INDEX_FILE}"));
         }
-        let _guard = files::lock();
+        let _guard = files::lock()?;
         let path = self.root.join(AGENTS_FILE);
         let old = match fs::read_to_string(&path) {
             Ok(text) => Some(text),
@@ -429,7 +433,7 @@ impl Workspace {
     /// Rewrites `.memory/INDEX.md`: false when it already said the same.
     pub fn write_index(&self) -> Result<bool> {
         // Held from listing the notes to writing them down, or an older list could land last.
-        let _guard = files::lock();
+        let _guard = files::lock()?;
         let index = render_index(&self.docs()?);
         if self.index_is_current(&index) {
             return Ok(false);

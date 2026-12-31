@@ -9,13 +9,15 @@ use anyhow::{Context, Result};
 
 /// Keeps other trailnote processes out while a file is read, changed and written back.
 /// Released when dropped. Not reentrant: never call it while holding one.
-// shortcut: one lock for everything, and none where the temp folder cannot be used or differs
-// between processes; use one lock per project if waiting ever shows.
-pub(crate) fn lock() -> Option<File> {
+// shortcut: one lock for everything, and none between processes whose temp folders differ;
+// use one lock per project if waiting ever shows.
+pub(crate) fn lock() -> Result<File> {
     let path = std::env::temp_dir().join("trailnote.lock");
-    let file = OpenOptions::new().create(true).truncate(false).write(true).open(path).ok()?;
-    file.lock().ok()?;
-    Some(file)
+    // On Linux all users share the folder, and a file made by another user can only be read.
+    File::open(&path)
+        .or_else(|_| OpenOptions::new().create(true).truncate(false).write(true).open(&path))
+        .and_then(|file| file.lock().map(|()| file))
+        .with_context(|| format!("cannot lock {}, so another trailnote could write at the same time", path.display()))
 }
 
 /// Replaces a file in one step: a reader sees the old text or the new one, never a part,
@@ -58,7 +60,19 @@ fn replace(path: &Path, text: &str) -> io::Result<()> {
         }
         std::thread::sleep(Duration::from_millis(10));
     }
-    fs::write(&path, text)?;
+    let mut file = match OpenOptions::new().write(true).open(&path) {
+        Ok(file) => file,
+        Err(e) => {
+            let _ = fs::remove_file(&temp);
+            return Err(e);
+        }
+    };
+    // From here on a failure can leave a mix of old and new text, so the temporary file stays
+    // until the new text is on the disk.
+    file.write_all(text.as_bytes())
+        .and_then(|()| file.set_len(text.len() as u64))
+        .and_then(|()| file.sync_all())
+        .map_err(|e| io::Error::new(e.kind(), format!("{e}; the whole new text is in {}", temp.display())))?;
     fs::remove_file(&temp)
 }
 
@@ -89,6 +103,25 @@ mod tests {
         write(&path, "new").unwrap();
         assert_eq!(seen.join().unwrap(), "old");
         assert_eq!(fs::read_to_string(&path).unwrap(), "new");
+    }
+
+    #[test]
+    fn a_file_that_gets_blocked_keeps_its_text() {
+        const READ: u32 = 1;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("n.md");
+        fs::write(&path, "old").unwrap();
+        let _reader = open_without_delete_sharing(&path);
+        // Another program closes the file to writing while `write` still tries to rename.
+        let blocked = path.clone();
+        let blocker = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(30));
+            OpenOptions::new().read(true).share_mode(READ).open(blocked).unwrap()
+        });
+        assert!(write(&path, "new").is_err());
+        drop(blocker.join().unwrap());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "old");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1, "the temporary file is left behind");
     }
 
     #[test]
