@@ -90,7 +90,7 @@ When it imports a folder, Trailnote skips hidden folders (`.git`, `.memory` and 
 
 ## Read and edit notes
 
-Click a note in the middle column to open it. Edit the text, then click **Save** or press `Ctrl+S` (`Cmd+S` on a Mac).
+Click a note in the middle column to open it. Edit the text, then click **Save** or press `Ctrl+S` (`Cmd+S` on a Mac). If you close the window or open another note before saving, the app asks first.
 
 ![A note open in the app](images/note.png)
 

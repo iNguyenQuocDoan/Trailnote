@@ -90,7 +90,7 @@ Khi nhập thư mục, Trailnote bỏ qua các thư mục ẩn (`.git`, `.memory
 
 ## Xem và sửa ghi chú
 
-Bấm vào một ghi chú ở cột giữa để mở nó. Sửa trực tiếp trong khung soạn thảo, rồi bấm **Lưu** hoặc nhấn `Ctrl+S` (`Cmd+S` trên Mac).
+Bấm vào một ghi chú ở cột giữa để mở nó. Sửa trực tiếp trong khung soạn thảo, rồi bấm **Lưu** hoặc nhấn `Ctrl+S` (`Cmd+S` trên Mac). Chưa lưu mà đóng cửa sổ hay mở ghi chú khác thì app hỏi lại trước.
 
 ![Một ghi chú đang mở](images/ghi-chu.png)
 

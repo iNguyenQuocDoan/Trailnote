@@ -405,3 +405,19 @@ Xoá worktree sau khi nhánh đã vào `main`.
 
 ### Prevention
 Làm ở worktree thì đặt `CARGO_TARGET_DIR` sang ổ C, xong thì xoá.
+
+## ISSUE-019: đóng cửa sổ app thì mất chữ chưa lưu
+
+- Date: 2026-12-31
+- Status: Resolved (có từ bản sau 0.1.2)
+- Severity: cao, mất dữ liệu
+- Affected: `trailnote-app` 0.1.2 trở về trước
+
+### Root Cause
+App chỉ hỏi khi chuyển ghi chú. Không có gì xử lý lúc cửa sổ được yêu cầu đóng.
+
+### Fix
+`onCloseRequested` trong `ui/app.js` gọi `confirmLeave()`. Tauri đóng cửa sổ bằng `destroy` sau khi có câu trả lời, nên `capabilities/default.json` cần `core:window:allow-destroy`. Thiếu quyền này thì cửa sổ không đóng được.
+
+### Prevention
+Hai test `closing the window ...` trong `ui.test.mjs`. Test này không thấy được lỗi thiếu quyền, nên đổi phần này thì phải thử đóng app thật. Giả lập nút X thì gửi `WM_SYSCOMMAND` với `SC_CLOSE` tới cửa sổ có tiêu đề `Trailnote`. Gửi `WM_CLOSE` tới mọi cửa sổ của tiến trình thì app treo.
