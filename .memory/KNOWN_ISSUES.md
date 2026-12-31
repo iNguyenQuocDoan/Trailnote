@@ -421,3 +421,19 @@ App chỉ hỏi khi chuyển ghi chú. Không có gì xử lý lúc cửa sổ �
 
 ### Prevention
 Hai test `closing the window ...` trong `ui.test.mjs`. Test này không thấy được lỗi thiếu quyền, nên đổi phần này thì phải thử đóng app thật. Giả lập nút X thì gửi `WM_SYSCOMMAND` với `SC_CLOSE` tới cửa sổ có tiêu đề `Trailnote`. Gửi `WM_CLOSE` tới mọi cửa sổ của tiến trình thì app treo.
+
+## ISSUE-020: MCP trả về cả dòng dài và cả danh sách heading
+
+- Date: 2026-12-31
+- Status: Resolved (có từ bản sau 0.1.2)
+- Severity: trung bình, tốn ngữ cảnh của agent
+- Affected: `search_notes`, `read_note` 0.1.2 trở về trước
+
+### Root Cause
+`search_notes` giới hạn số ghi chú và số dòng nhưng không giới hạn độ dài dòng: một dòng log 120.000 ký tự thì trả về đủ 120.000 ký tự. `read_note` không có giới hạn. Tìm sai heading thì trả về mọi heading, gồm cả `Fix`, `Root Cause` bị trùng nên có hỏi lại cũng không đọc được.
+
+### Fix
+`excerpt` trong `words.rs` lấy đoạn 300 ký tự có nhiều từ khớp nhất. `part` trong `mcp.rs` trả nhiều nhất 20.000 ký tự và ghi `offset` để đọc tiếp. `section` trong `sections.rs` gợi ý nhiều nhất 10 heading đọc được, gần với từ cần tìm nhất.
+
+### Prevention
+Các test `search_shows_the_part_of_a_long_line_*`, `read_section_lists_*`, `a_long_note_is_read_in_parts`.

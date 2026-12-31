@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::check::{self, Fault, Problem};
 use crate::frontmatter::Status;
-use crate::words::{Text, bare_word, normalized};
+use crate::words::{Text, bare_word, excerpt, hits, normalized};
 use crate::{agents, files, frontmatter, sections};
 
 pub const MEMORY_DIR: &str = ".memory";
@@ -55,6 +55,7 @@ pub struct SearchResult {
     /// Words of the query that this note does not have. Only filled when no note has them all.
     pub missing: Vec<String>,
     /// Matching lines as (line number from 1, trimmed text, heading), those with the most words first.
+    /// Of a long line, only the part that matches best.
     /// The heading is the closest one above the line that [`Workspace::read_section`] can find by its text.
     pub lines: Vec<(usize, String, Option<String>)>,
 }
@@ -383,19 +384,15 @@ impl Workspace {
             if missing.len() * 2 > words.len() {
                 continue;
             }
-            let hits = |line: &str| {
-                let line = Text::new(line);
-                words.iter().filter(|w| line.has(w)).count()
-            };
             let mut lines: Vec<_> =
-                text.lines().enumerate().map(|(i, line)| (hits(line), i + 1, line)).filter(|l| l.0 > 0).collect();
+                text.lines().enumerate().map(|(i, line)| (hits(line, &words), i + 1, line)).filter(|l| l.0 > 0).collect();
             lines.sort_by_key(|l| std::cmp::Reverse(l.0));
             let best = lines.first().map_or(0, |l| l.0);
             let doc = doc_from(&id, &text);
             let headings = sections::headings(&text);
             let lines = lines
                 .into_iter()
-                .map(|(_, n, line)| (n, line.trim().to_string(), sections::above(&headings, n - 1, &doc.title)))
+                .map(|(_, n, line)| (n, excerpt(line.trim(), &words), sections::above(&headings, n - 1, &doc.title)))
                 .collect();
             results.push((best, SearchResult { doc, missing, lines }));
         }
@@ -1063,11 +1060,78 @@ mod tests {
         ws.create("bugs", ISSUES).unwrap();
         ws.create("plain", "no headings\n").unwrap();
         let error = |id: &str, heading: &str| ws.read_section(id, heading).unwrap_err().to_string();
-        let all = "# Known Issues\n## ISSUE-001: Hết bộ nhớ\n### Fix\n## ISSUE-002: Use `target`\n### Fix\n## ISSUE-010: Last";
-        assert_eq!(error("bugs", "kafka"), format!("no heading of bugs matches \"kafka\". Its headings:\n{all}"));
-        assert_eq!(error("bugs", "Fix"), format!("2 headings of bugs match \"Fix\"; ask for the one above it. Its headings:\n{all}"));
+        // "Fix" is there twice, so asking for it would fail again.
+        assert_eq!(
+            error("bugs", "kafka"),
+            "no heading of bugs matches \"kafka\". Headings to ask for:\n\
+             Known Issues\nISSUE-001: Hết bộ nhớ\nISSUE-002: Use `target`\nISSUE-010: Last"
+        );
+        assert_eq!(
+            error("bugs", "Fix"),
+            "2 headings of bugs match \"Fix\". Headings to ask for:\nISSUE-001: Hết bộ nhớ\nISSUE-002: Use `target`"
+        );
         assert!(error("plain", "x").contains("plain has no headings"));
         assert!(error("gone", "x").contains("cannot read note"));
+    }
+
+    #[test]
+    fn read_section_lists_the_ten_closest_headings() {
+        let (_dir, ws) = setup();
+        let many: String = (1..=15).map(|n| format!("## BUG-{n}: disk\n### Fix\n### Step {n}\n")).collect();
+        ws.create("bugs", &format!("# Bugs\n{many}## Port in use\n")).unwrap();
+        let error = |heading: &str| ws.read_section("bugs", heading).unwrap_err().to_string();
+        let listed = |heading: &str| error(heading).lines().skip(1).map(String::from).collect::<Vec<_>>();
+
+        let none = listed("port is taken");
+        assert_eq!((none.len(), none[0].as_str(), none[10].as_str()), (11, "Port in use", "(22 more)"));
+        // Steps are only parts of what is listed.
+        assert_eq!(none[1..3], ["Bugs", "BUG-1: disk"]);
+        assert_eq!(none[3], "BUG-2: disk");
+        for (heading, count) in [("Fix", 15), ("disk", 15)] {
+            assert!(error(heading).starts_with(&format!("{count} headings of bugs match")), "{heading}");
+            let found = listed(heading);
+            assert_eq!((found.len(), found[0].as_str(), found[10].as_str()), (11, "BUG-1: disk", "(5 more)"), "{heading}");
+        }
+    }
+
+    #[test]
+    fn read_section_says_so_when_no_heading_can_be_asked_for() {
+        let (_dir, ws) = setup();
+        ws.create("a", "## Fix\none\n## Fix\ntwo\n").unwrap();
+        let error = |heading: &str| ws.read_section("a", heading).unwrap_err().to_string();
+        assert_eq!(error("Fix"), "2 headings of a match \"Fix\"; read the whole note");
+        assert_eq!(error("x"), "no heading of a matches \"x\"; read the whole note");
+    }
+
+    #[test]
+    fn read_section_lists_a_shared_parent_once() {
+        let (_dir, ws) = setup();
+        ws.create("a", "# A\n## Bug\n### Fix\n### Fix\n## Other\n").unwrap();
+        let error = ws.read_section("a", "Fix").unwrap_err().to_string();
+        assert_eq!(error, "2 headings of a match \"Fix\". Headings to ask for:\nBug");
+    }
+
+    #[test]
+    fn search_shows_the_part_of_a_long_line_that_matches() {
+        let (_dir, ws) = setup();
+        let filler = "đệm ".repeat(500);
+        ws.create("log", &format!("{filler}needle {filler}\nneedle {filler}\n{filler}needle\n{}\n", "needle".repeat(50))).unwrap();
+        let lines: Vec<_> = ws.search("needle").unwrap().remove(0).lines.into_iter().map(|l| l.1).collect();
+        assert_eq!(lines.len(), 4);
+        for line in &lines {
+            assert!(line.contains("needle"), "{line}");
+            assert!(line.chars().count() <= 302, "{}", line.chars().count());
+        }
+        let cut = |line: &str| (line.starts_with('…'), line.ends_with('…'));
+        assert_eq!(lines.iter().map(|l| cut(l)).collect::<Vec<_>>(), [(true, true), (false, true), (true, false), (false, false)]);
+    }
+
+    #[test]
+    fn search_shows_the_part_of_a_long_line_with_the_most_words() {
+        let (_dir, ws) = setup();
+        let filler = "x ".repeat(400);
+        ws.create("log", &format!("port {filler}the port is in use {filler}\n")).unwrap();
+        assert!(ws.search("PORT use").unwrap()[0].lines[0].1.contains("the port is in use"));
     }
 
     #[test]

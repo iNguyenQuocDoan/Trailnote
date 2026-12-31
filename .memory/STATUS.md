@@ -23,4 +23,5 @@ Chỉ ghi việc có trên `main` mà chưa phát hành. Việc cũ hơn xem cá
 
 - 2026-12-31: sửa ISSUE-014 tới ISSUE-017 và ISSUE-019. `README.md` tiếng Anh ghi đúng là MCP có công cụ sửa. Có test cho giao diện app, chạy trong CI.
 - 2026-12-31: ghi chú có `status` và `last_verified`, xong giai đoạn 2 trong `docs/spec.md`. Sửa được trong app và bằng `trailnote tag`. `INDEX.md`, `list_notes`, `search_notes` ghi trạng thái, `check` báo giá trị sai.
-- 2026-12-31: `read_note` có `heading` để đọc riêng một mục. `search_notes` ghi heading của từng dòng, nhiều nhất 10 ghi chú. Đã thử MCP trên ghi chú thật của 10 dự án và app thật trên Windows 11.
+- 2026-12-31: giới hạn dung lượng MCP trả về. Dòng dài hơn 300 ký tự chỉ hiện đoạn khớp, `read_note` trả nhiều nhất 20.000 ký tự mỗi lần rồi đọc tiếp bằng `offset`, tìm sai heading thì gợi ý nhiều nhất 10 heading. Ghi chú thật lớn nhất (19.453 ký tự) vẫn đọc trọn trong một lần.
+- 2026-12-31: `read_note` có `heading` để đọc riêng một mục. `search_notes` ghi heading của từng dòng, nhiều nhất 10 ghi chú. `AGENTS.md` dặn đọc theo heading. Đã thử MCP trên ghi chú thật của 10 dự án và app thật trên Windows 11.

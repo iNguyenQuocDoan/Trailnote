@@ -14,6 +14,9 @@ const PROTOCOLS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-
 /// Notes shown for one search. Everything a tool returns fills the agent's context.
 const SEARCH_NOTES: usize = 10;
 
+/// Characters of a note shown for one read.
+const READ_CHARS: usize = 20_000;
+
 pub fn serve(root: PathBuf) -> Result<()> {
     let server = Server { root };
     let mut out = io::stdout().lock();
@@ -127,10 +130,17 @@ impl Server {
                 };
                 Ok(format!("{note}{}{more}", blocks.join("\n")))
             }
-            "read_note" => match text("heading") {
-                Some(heading) => ws.read_section(required("id")?, heading),
-                None => ws.read(required("id")?),
-            },
+            "read_note" => {
+                let offset = match &args["offset"] {
+                    Value::Null => 0,
+                    n => n.as_u64().context("`offset` must be a whole number")? as usize,
+                };
+                let note = match text("heading") {
+                    Some(heading) => ws.read_section(required("id")?, heading)?,
+                    None => ws.read(required("id")?)?,
+                };
+                part(&note, offset)
+            }
             "create_note" => {
                 let id = required("id")?;
                 let content = args["content"].as_str().context("missing argument `content`")?;
@@ -158,6 +168,22 @@ impl Server {
             _ => bail!("unknown tool {tool:?}"),
         }
     }
+}
+
+/// The text from `offset` on, in characters: `READ_CHARS` at most, up to the end of a line, and how to go on.
+fn part(text: &str, offset: usize) -> Result<String> {
+    let total = text.chars().count();
+    if offset > 0 && offset >= total {
+        bail!("`offset` is past the end: there are {total} characters");
+    }
+    let rest: String = text.chars().skip(offset).take(READ_CHARS).collect();
+    if offset + READ_CHARS >= total {
+        return Ok(rest);
+    }
+    // A very long line is cut, or the part before it would be almost empty.
+    let shown = rest.rfind('\n').filter(|at| at * 2 > rest.len()).map_or(&rest[..], |at| &rest[..=at]);
+    let end = offset + shown.chars().count();
+    Ok(format!("{shown}\n[Characters {offset} to {end} of {total}. Read on with offset {end}, or ask for one heading.]"))
 }
 
 fn refuse_secret(text: &str) -> Result<()> {
@@ -216,12 +242,13 @@ fn tools() -> Value {
         },
         {
             "name": "read_note",
-            "description": "Read one note, or only the section under one of its headings.",
+            "description": "Read one note, or only the section under one of its headings. Long text comes in parts, and each part ends with the offset of the next.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "id": string("Note id from list_notes or search_notes, e.g. backend/auth.md"),
                     "heading": string("Optional: only this heading and what is under it. Its text, or words that only one heading has, e.g. ISSUE-012"),
+                    "offset": { "type": "integer", "minimum": 0, "description": "Optional: where to read on, as the part before said" },
                 },
                 "required": ["id"],
             },
@@ -408,6 +435,44 @@ mod tests {
         }
         assert_eq!(search().matches(".md: ").count(), 10);
         assert!(search().ends_with("\n2 more notes match. Add a word to narrow the search."));
+    }
+
+    #[test]
+    fn a_long_note_is_read_in_parts() {
+        let (_dir, server) = server();
+        let lines: String = (0..3000).map(|n| format!("dòng {n}\n")).collect();
+        let note = format!("# Log\n## Lines\n{lines}## Dump\n{}\n## End\n", "é".repeat(READ_CHARS + 5));
+        call(&server, "create_note", json!({ "id": "log", "content": note }));
+        let [lines_at, dump_at, end_at] = ["## Lines", "## Dump", "## End"].map(|h| note.find(h).unwrap());
+        for (heading, whole) in [("Lines", &note[lines_at..dump_at]), ("Dump", &note[dump_at..end_at]), ("", &note[..])] {
+            let (mut offset, mut read, mut parts) = (0, String::new(), 0);
+            loop {
+                let result = call(&server, "read_note", json!({ "id": "log", "heading": heading, "offset": offset }));
+                let (part, more) = text(&result).split_once("\n[Characters ").unwrap_or((text(&result), ""));
+                assert!(part.chars().count() <= READ_CHARS);
+                read += part;
+                parts += 1;
+                if more.is_empty() {
+                    break;
+                }
+                offset = read.chars().count();
+                let total = whole.chars().count();
+                assert!(more.ends_with(&format!("to {offset} of {total}. Read on with offset {offset}, or ask for one heading.]")), "{more}");
+            }
+            assert_eq!(read, whole);
+            assert_eq!(parts, whole.chars().count().div_ceil(READ_CHARS), "a part is almost empty");
+        }
+    }
+
+    #[test]
+    fn a_note_within_the_limit_is_read_as_it_is() {
+        let (_dir, server) = server();
+        let note = format!("# A\n{}", "é".repeat(READ_CHARS - 4));
+        call(&server, "create_note", json!({ "id": "a", "content": note }));
+        assert_eq!(text(&call(&server, "read_note", json!({ "id": "a" }))), note);
+        for wrong in [json!(READ_CHARS), json!("5"), json!(-1)] {
+            assert_eq!(call(&server, "read_note", json!({ "id": "a", "offset": wrong }))["isError"], true, "{wrong}");
+        }
     }
 
     #[test]

@@ -30,6 +30,32 @@ impl Text {
     }
 }
 
+/// How many of the words a text has.
+pub(crate) fn hits(text: &str, words: &[String]) -> usize {
+    let text = Text::new(text);
+    words.iter().filter(|w| text.has(w)).count()
+}
+
+/// Longest part of a line that a search shows, in characters. A line can be a whole log.
+const SHOWN: usize = 300;
+
+/// The line, or the part of a long one that has the most of the words.
+pub(crate) fn excerpt(line: &str, words: &[String]) -> String {
+    let chars: Vec<char> = line.chars().collect();
+    let Some(last) = chars.len().checked_sub(SHOWN).filter(|last| *last > 0) else {
+        return line.to_string();
+    };
+    let part = |at: usize| chars[at..at + SHOWN].iter().collect::<String>();
+    // Each part shares half with the next, so a word cut in one is whole in the other.
+    let at = (0..last)
+        .step_by(SHOWN / 2)
+        .chain([last])
+        .min_by_key(|at| std::cmp::Reverse(hits(&part(*at), words)))
+        .unwrap_or(0);
+    let (before, after) = (if at > 0 { "…" } else { "" }, if at < last { "…" } else { "" });
+    format!("{before}{}{after}", part(at))
+}
+
 /// A word of a query without the quotes, brackets and sentence marks around it. `.env` and `#12` stay.
 pub(crate) fn bare_word(word: &str) -> &str {
     const AROUND: &str = "\"'`“”‘’«»()[]{}<>";

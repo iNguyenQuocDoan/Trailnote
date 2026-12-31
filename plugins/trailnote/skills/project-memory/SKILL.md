@@ -10,7 +10,7 @@ The project keeps long-term notes as Markdown files in `.memory/`. They are plai
 ## At the start of a task
 
 1. Call `list_notes`, or `search_notes` with the words of the task.
-2. Call `read_note` only for notes that bear on the task. Do not read every note. When one section is enough, pass its `heading`: `search_notes` shows the heading each line is under.
+2. Call `read_note` only for notes that bear on the task. Do not read every note. When one section is enough, pass its `heading`: `search_notes` shows the heading each line is under. If the answer ends with `Read on with offset`, the note goes on: call `read_note` again with that `offset` when you need the rest.
 3. A note with status `outdated` may be wrong: check it against the project before you rely on it. `deprecated` means something else has replaced it.
 4. Read `STATUS.md` when the user asks where work stopped, or before you continue earlier work.
 

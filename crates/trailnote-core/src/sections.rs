@@ -1,11 +1,15 @@
 //! Headings of a note and the text under them.
 
+use std::cmp::Reverse;
 use std::collections::HashMap;
 
 use anyhow::{Result, bail};
 
-use crate::words::{Text, bare_word, normalized};
+use crate::words::{bare_word, hits, normalized};
 use crate::{check, frontmatter};
+
+/// Headings named when the one asked for is not clear.
+const LISTED: usize = 10;
 
 pub(crate) struct Heading<'a> {
     /// Line in the note, from 0.
@@ -44,24 +48,36 @@ pub(crate) fn section<'a>(id: &str, text: &'a str, wanted: &str) -> Result<&'a s
         bail!("{id} has no headings; read the whole note");
     }
     let title = normalized(wanted.trim_start_matches('#').trim());
+    let words: Vec<_> = title.split_whitespace().map(|w| bare_word(w).to_string()).collect();
     let mut found: Vec<_> = headings.iter().filter(|h| normalized(h.title) == title).collect();
     if found.is_empty() {
-        let words: Vec<_> = title.split_whitespace().map(bare_word).collect();
-        found = headings
-            .iter()
-            .filter(|h| {
-                let heading = Text::new(h.title);
-                words.iter().all(|w| heading.has(w))
-            })
-            .collect();
+        found = headings.iter().filter(|h| hits(h.title, &words) == words.len()).collect();
     }
     let [start] = found[..] else {
-        let problem = match found.len() {
-            0 => format!("no heading of {id} matches {wanted:?}"),
-            n => format!("{n} headings of {id} match {wanted:?}; ask for the one above it"),
+        let mut names: Vec<String>;
+        let problem = if found.is_empty() {
+            let mut closest: Vec<_> = headings.iter().filter(|h| h.unique).collect();
+            closest.sort_by_key(|h| (Reverse(hits(h.title, &words)), h.level));
+            names = closest.iter().map(|h| h.title.to_string()).collect();
+            format!("no heading of {id} matches {wanted:?}")
+        } else {
+            // One that shares its text with another can only be reached through the heading above it.
+            names = found
+                .iter()
+                .filter_map(|h| if h.unique { Some(h.title.to_string()) } else { above(&headings, h.line, "") })
+                .collect();
+            names.dedup();
+            format!("{} headings of {id} match {wanted:?}", found.len())
         };
-        let all: Vec<_> = headings.iter().map(|h| format!("{} {}", "#".repeat(h.level), h.title)).collect();
-        bail!("{problem}. Its headings:\n{}", all.join("\n"));
+        if names.is_empty() {
+            bail!("{problem}; read the whole note");
+        }
+        let more = names.len().saturating_sub(LISTED);
+        names.truncate(LISTED);
+        if more > 0 {
+            names.push(format!("({more} more)"));
+        }
+        bail!("{problem}. Headings to ask for:\n{}", names.join("\n"));
     };
     let end = headings.iter().find(|h| h.line > start.line && h.level <= start.level);
     let offset = |line: usize| text.split_inclusive('\n').take(line).map(str::len).sum::<usize>();
