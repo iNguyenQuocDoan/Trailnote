@@ -1,9 +1,12 @@
 name: CI
 
 on:
+  # Notes and guides only: nothing to build. The templates in crates/ are compiled in, so they still count.
   push:
     branches: [main]
+    paths-ignore: [".memory/**", "docs/**", "*.md"]
   pull_request:
+    paths-ignore: [".memory/**", "docs/**", "*.md"]
 
 permissions:
   contents: read
