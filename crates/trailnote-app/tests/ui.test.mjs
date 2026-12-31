@@ -51,6 +51,7 @@ async function start(projects) {
   const held = [];
   const asked = [];
   let memoryChanged;
+  let closeRequested;
   let discard = false;
 
   const answers = {
@@ -103,6 +104,7 @@ async function start(projects) {
           ask: async (question) => { asked.push(question); return discard; },
           open: async () => ['new.md'],
         },
+        window: { getCurrentWindow: () => ({ onCloseRequested: (run) => { closeRequested = run; } }) },
         event: { listen: (_, run) => { memoryChanged = run; } },
       },
     },
@@ -133,6 +135,12 @@ async function start(projects) {
     type: (text) => { $('editor').value = text; $('editor').fire('input'); },
     click: async (where, text) => { (text ? button(where, text) : $(where)).fire('click'); await settle(); },
     agentChanged: async () => { memoryChanged(); await settle(); },
+    /** Asks the window to close. Returns whether it does. */
+    close: async () => {
+      let closes = true;
+      await closeRequested?.({ preventDefault: () => { closes = false; } });
+      return closes;
+    },
     discardWhenAsked: () => { discard = true; },
     /** Holds back the next answer to `cmd`. Returns what lets it through. */
     hold: (cmd) => {
@@ -337,4 +345,25 @@ test('a late search answer does not replace the one for the text typed since', a
   await release();
   assert.doesNotMatch(app.$('notes').textContent, /A\.md/);
   assert.match(app.$('notes').textContent, /B\.md/);
+});
+
+test('closing the window asks before unsaved text is dropped', async () => {
+  const app = await start({ shop: { 'A.md': 'a' } });
+  await app.click('notes', 'A.md');
+  app.type('draft');
+  assert.equal(await app.close(), false);
+  assert.equal(app.editor(), 'draft');
+  app.discardWhenAsked();
+  assert.equal(await app.close(), true);
+  assert.equal(app.asked.length, 2);
+});
+
+test('closing the window does not ask when everything is saved', async () => {
+  const app = await start({ shop: { 'A.md': 'a' } });
+  assert.equal(await app.close(), true);
+  await app.click('notes', 'A.md');
+  app.type('a2');
+  await app.click('save');
+  assert.equal(await app.close(), true);
+  assert.equal(app.asked.length, 0);
 });

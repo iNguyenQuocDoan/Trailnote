@@ -676,5 +676,8 @@ $('check').addEventListener('click', showCheck);
 $('open-template').addEventListener('click', () => openProject(TEMPLATE));
 $('open-thesis').addEventListener('click', () => openProject(THESIS_TEMPLATE));
 window.__TAURI__.event.listen('memory-changed', onMemoryChanged);
+window.__TAURI__.window.getCurrentWindow().onCloseRequested(async (e) => {
+  if (!(await confirmLeave())) e.preventDefault();
+});
 
 loadProjects();
