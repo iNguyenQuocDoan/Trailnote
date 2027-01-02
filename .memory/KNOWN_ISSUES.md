@@ -461,7 +461,7 @@ Các test `details ...` trong `ui.test.mjs`. Đã thử trên app thật ở Win
 ## ISSUE-022: tìm kiếm chọn ghi chú dài có đủ từ nằm rải rác, bỏ qua ghi chú đúng
 
 - Date: 2026-12-31
-- Status: Open (đã sửa phần tìm kiếm trên `main`, chưa phát hành; agent vẫn có lúc trả lời sai)
+- Status: Open (đã sửa phần tìm kiếm từ 0.1.4; agent vẫn có lúc trả lời sai)
 - Severity: trung bình, agent trả lời sai mà vẫn chắc chắn
 - Affected: `search_notes`, `trailnote search`, 0.1.3 trở về trước
 
@@ -492,7 +492,7 @@ Các test `search_does_not_let_scattered_words_hide_a_better_note`, `an_entry_wi
 ## ISSUE-023: gỡ dự án thì mất chữ chưa lưu
 
 - Date: 2027-01-02
-- Status: Resolved (trên `main`, chưa phát hành)
+- Status: Resolved (từ 0.1.4)
 - Severity: cao, mất chữ người dùng đã gõ
 - Affected: `trailnote-app` 0.1.3 trở về trước
 
@@ -512,7 +512,7 @@ Các test `removing a project ...`, `removing the last project ...`, `nothing ca
 ## ISSUE-024: trailnote.exe không chạy trên Windows chưa có Visual C++ Runtime
 
 - Date: 2027-01-02
-- Status: Resolved (trên `main`, chưa phát hành)
+- Status: Resolved (từ 0.1.4)
 - Severity: cao, CLI và MCP server không khởi động được
 - Affected: `trailnote.exe` trong gói phát hành từ 0.1.0 tới 0.1.3
 
@@ -530,3 +530,25 @@ Rust trên Windows mặc định liên kết động với runtime C. `trailnote
 
 ### Prevention
 Một bước trong `ci.yml` trên Windows báo đỏ khi file exe cần `VCRUNTIME140`. Chạy bước đó trên file exe của 0.1.3 thì đỏ.
+
+## ISSUE-025: file exe phát hành chứa đường dẫn của máy build
+
+- Date: 2027-01-02
+- Status: Resolved (từ 0.1.4)
+- Severity: thấp, lộ tên tài khoản Windows
+- Affected: cả hai file exe của 0.1.3. Các bản trước chưa kiểm tra
+
+### Root Cause
+Rust ghi đường dẫn mã nguồn của thư viện vào thông báo lỗi, nên file có `C:\Users\<tên>\.cargo\...`.
+
+### Fix
+Build bản phát hành bằng lệnh dưới đây, thay `<tên>` bằng tên tài khoản. Không dùng biến `RUSTFLAGS`: nó thay hẳn `.cargo/config.toml`, làm mất `+crt-static` và ISSUE-024 quay lại.
+
+```
+cargo build --release --locked -p trailnote-cli -p trailnote-app -j 2 --config 'target.x86_64-pc-windows-msvc.rustflags=["--remap-path-prefix","C:\\Users\\<tên>=~"]'
+```
+
+Build lại từ đầu mất khoảng 18 phút với `-j 2` trên máy này.
+
+### Prevention
+Trước khi đóng gói: `grep -a -c 'Users.<tên>' target/release/*.exe` phải ra 0.
