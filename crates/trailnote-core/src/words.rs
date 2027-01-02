@@ -30,10 +30,15 @@ impl Text {
     }
 }
 
+/// Which of the words a text has.
+pub(crate) fn found(text: &str, words: &[String]) -> Vec<bool> {
+    let text = Text::new(text);
+    words.iter().map(|w| text.has(w)).collect()
+}
+
 /// How many of the words a text has.
 pub(crate) fn hits(text: &str, words: &[String]) -> usize {
-    let text = Text::new(text);
-    words.iter().filter(|w| text.has(w)).count()
+    found(text, words).into_iter().filter(|found| *found).count()
 }
 
 /// Longest part of a line that a search shows, in characters. A line can be a whole log.

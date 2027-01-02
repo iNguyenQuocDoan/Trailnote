@@ -19,7 +19,7 @@ Each project keeps its memory as plain Markdown files in a `.memory/` folder, ne
 - **Imports your existing notes** from single `.md` files or whole folders, and never overwrites a note. Identical content is reported as a duplicate. A different note under the same name is reported as a conflict, and you can keep both.
 - **Notes can say how far to trust them.** `status` marks a note as `draft`, `outdated`, `deprecated` or `archived`, and `last_verified` holds the day someone last compared it with the facts. The index and the MCP server show the status, so an agent knows before it opens the note. Trailnote never changes a status by itself.
 - **Categories and tags** live in the note's own YAML frontmatter, so other Markdown tools can read them too.
-- **Search** finds the notes that contain every word you type, case-insensitive, best match first. Vietnamese words can be typed without marks. If no note has every word, the command line and the MCP server show the closest notes and name the missing words.
+- **Search** finds the notes that contain every word you type, case-insensitive, best match first. Vietnamese words can be typed without marks. If no note has every word in one place, the command line and the MCP server show the closest notes, name the missing words and say when the words are only spread over a note.
 - **MCP server** (`trailnote mcp`) lets agents list, search, read, create and edit notes directly, with `list_notes`, `search_notes`, `read_note`, `create_note` and `edit_note`. An agent can read one section of a long note instead of all of it. Answers are kept short: a search shows ten notes at most and only the matching part of a very long line, and a note over 20,000 characters is read in parts. An edit replaces one passage and leaves the rest as it is; nothing is written if that passage has changed since the agent read it. There is no tool to delete or rename a note. A note that looks like it holds a credential (an API key, a GitHub, AWS or npm token, a private key, a password inside a URL or given to a variable such as `DB_PASSWORD`) is refused, so it does not end up in a committed file.
 - **Templates for code and for theses.** A new project is asked what it is for, and gets the notes for that. Code starts with ARCHITECTURE, CONVENTIONS, DECISIONS, EDGE_CASES, KNOWN_ISSUES, REQUIREMENTS, STATUS and TESTING skeletons. A thesis or report starts with THESIS, SOURCES, WRITING, FEEDBACK and STATUS. You can edit both templates.
 - **One copy of your own rules.** The template's `RULES.md` holds how you like to work. It is never copied into a project; `trailnote connect claude --global` makes every Claude Code session read it.
@@ -51,7 +51,7 @@ cargo install --path crates/trailnote-cli      # the `trailnote` command, includ
 cargo build --release -p trailnote-app         # the desktop app: target/release/trailnote-app(.exe)
 ```
 
-To build the desktop app you need WebView2 on Windows (it ships with Windows 10 and 11), the Xcode Command Line Tools on macOS, or `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` and `librsvg2-dev` on Debian or Ubuntu. Trailnote is written for Windows, macOS and Linux, but so far it has only been tested on Windows 11.
+To build the desktop app you need WebView2 on Windows (it ships with Windows 10 and 11), the Xcode Command Line Tools on macOS, or `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` and `librsvg2-dev` on Debian or Ubuntu. Trailnote is used on Windows 11. On macOS and Ubuntu the desktop app has been tried on GitHub's machines: opening, editing and saving notes, changes made by an agent, removing a project and closing the window.
 
 ## Quick start
 
@@ -132,7 +132,7 @@ Claude Code does not read `AGENTS.md` when the project has a `CLAUDE.md`, and ve
 | `trailnote import PATH... [--category C] [--tag T]... [--keep-both]` | Import `.md` files or folders without overwriting anything |
 | `trailnote list [--category C] [--tag T]` | List notes |
 | `trailnote show NOTE` / `trailnote edit NOTE` | Print a note, or open it in `$VISUAL` or `$EDITOR` |
-| `trailnote search WORD... [--category C]` | Find notes that contain every word, or the closest ones if none does |
+| `trailnote search WORD... [--category C]` | Find notes that contain every word, or the closest ones if none has them in one place |
 | `trailnote tag NOTE [--category C \| --clear-category] [--add T]... [--remove T]... [--status S] [--verified DATE]` | Change a note's category, tags, status and the day it was last checked. `--status active` and `--verified=` take them out |
 | `trailnote dupes` | List notes with identical content |
 | `trailnote check` | Report mistakes in the notes, as `note.md:line`. Changes nothing. The exit code is not 0 if there is a problem, so it can run in CI |

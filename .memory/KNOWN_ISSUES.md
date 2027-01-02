@@ -251,7 +251,7 @@ Hàng đợi máy macOS arm64 của GitHub quá tải. GitHub ghi kèm ở lư�
 Xem lỗi bằng `gh run view <id>`. Đúng thông báo trên thì chạy lại job hỏng: `gh run rerun <id> --failed` (chưa thử). Các commit sau đó vẫn qua trên macOS.
 
 ### Prevention
-Không ngăn được hẳn. Từ 2026-12-31 `ci.yml` có `paths-ignore` cho `.memory/**`, `docs/**` và `*.md` ở gốc repo, nên commit chỉ có tài liệu không chạy CI nữa (6 trong 9 lượt trên là loại này). Trước khi gắn tag thì chờ đủ bốn job xanh trên đúng commit đó.
+Không ngăn được hẳn. Từ 2026-12-31 `ci.yml` có `paths-ignore` cho `.memory/**`, `docs/**` và `*.md` ở gốc repo, nên commit chỉ có tài liệu không chạy CI nữa (6 trong 9 lượt trên là loại này). Trước khi gắn tag thì chờ mọi job xanh trên đúng commit đó.
 
 ## ISSUE-011: tìm kiếm ra ghi chú không liên quan, gõ không dấu thì không ra
 
@@ -461,7 +461,7 @@ Các test `details ...` trong `ui.test.mjs`. Đã thử trên app thật ở Win
 ## ISSUE-022: tìm kiếm chọn ghi chú dài có đủ từ nằm rải rác, bỏ qua ghi chú đúng
 
 - Date: 2026-12-31
-- Status: Open
+- Status: Open (đã sửa phần tìm kiếm trên `main`, chưa phát hành; agent vẫn có lúc trả lời sai)
 - Severity: trung bình, agent trả lời sai mà vẫn chắc chắn
 - Affected: `search_notes`, `trailnote search`, 0.1.3 trở về trước
 
@@ -475,10 +475,19 @@ Trên ghi chú ở `9cdfccd`: `trailnote search tài nguyên đang được dùn
 Ghi chú đúng chép lỗi bằng tiếng Anh nên thiếu từ tiếng Việt. `KNOWN_ISSUES.md` dài, có đủ các từ nhưng ở những dòng khác nhau, nên được coi là khớp mọi từ và không có gợi ý ghi chú gần đúng.
 
 ### Fix
-Chưa sửa. Trước mắt: ghi lỗi bằng thông báo gốc thì thêm một câu tả triệu chứng bằng ngôn ngữ của ghi chú.
+`search` tính xem các từ có ở cùng một chỗ không (`most_together` trong `sections.rs`): một heading, chữ của các mục cha, và các mục con nếu chúng không chia nhỏ thêm. Ghi chú chỉ có các từ nằm rải rác không loại ghi chú khác nữa: tối đa ba ghi chú có ít nhất nửa số từ ở cùng một chỗ được trả về kèm. MCP và CLI báo khi không ghi chú nào có đủ từ ở một chỗ, và khuyên tìm bằng từ khác, như thông báo lỗi nguyên văn.
+
+Đo ngày 2027-01-02 trên ghi chú ở `9cdfccd`:
+- 87 lượt tìm agent từng gõ trong benchmark: ghi chú đúng có trong kết quả 77 lượt, trước là 72.
+- Câu `app-exits`, 12 lượt mỗi mô hình mỗi bản: bản cũ đúng 23/24, bản mới 22/24. Không thấy khác biệt, và tỉ lệ sai 3/4 ở trên là do mẫu nhỏ. Số lượt gọi trung bình giảm từ 3,8 xuống 2,5 (Haiku) và từ 4,3 xuống 2,9 (Sonnet).
+- Cả bộ câu hỏi: Haiku 35/40 như cũ, Sonnet 40/40 (trước 38/40).
+
+Còn lại:
+- Ghi chú không có từ nào chung với câu tìm thì vẫn không ra. Tìm kiếm khớp theo từ, không theo nghĩa. Ghi lỗi bằng thông báo gốc thì thêm một câu tả triệu chứng bằng ngôn ngữ của ghi chú.
+- Một mục được đoán theo cấu trúc heading. Nhiều lỗi nằm chung dưới một heading nhóm thì bị coi là một chỗ. Mục có mục con chia nhỏ thêm thì bị coi là nhiều chỗ.
 
 ### Prevention
-Câu `app-exits` trong `bench/questions.json`.
+Các test `search_does_not_let_scattered_words_hide_a_better_note`, `an_entry_with_its_subsections_is_one_place`, `near_misses_do_not_crowd_out_the_note_with_every_word`, `a_search_for_two_words_does_not_list_every_note_with_one`. Câu `app-exits` trong `bench/questions.json`.
 
 ## ISSUE-023: gỡ dự án thì mất chữ chưa lưu
 

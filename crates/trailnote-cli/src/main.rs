@@ -65,7 +65,7 @@ enum Cmd {
     Show { note: String },
     /// Open a note in $VISUAL or $EDITOR (notepad on Windows, vi elsewhere)
     Edit { note: String },
-    /// Find notes containing every word, or the closest ones if none does
+    /// Find notes containing every word, or the closest ones if none has them in one place
     Search {
         #[arg(required = true)]
         words: Vec<String>,
@@ -322,13 +322,16 @@ fn run(cmd: Cmd, ws: Workspace) -> Result<()> {
             if results.is_empty() {
                 println!("nothing found");
             }
-            if results.first().is_some_and(|r| !r.missing.is_empty()) {
-                println!("no note has every word; the closest:");
+            if !results.is_empty() && !results.iter().any(|r| r.missing.is_empty() && !r.scattered) {
+                println!("no note has every word in one place; the closest:");
             }
             for r in results {
                 print_doc(&r.doc);
                 if !r.missing.is_empty() {
                     println!("    without: {}", r.missing.join(", "));
+                }
+                if r.scattered {
+                    println!("    words in different places");
                 }
                 for (line, text, _) in r.lines.iter().take(5) {
                     println!("    {line}: {text}");

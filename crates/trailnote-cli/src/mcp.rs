@@ -101,8 +101,12 @@ impl Server {
                 if results.is_empty() {
                     return Ok("No note contains those words.".into());
                 }
-                let missing = &results[0].missing;
-                let note = if missing.is_empty() { "" } else { "No note contains all of those words. The closest:\n" };
+                let note = if results.iter().any(|r| r.missing.is_empty() && !r.scattered) {
+                    ""
+                } else {
+                    "No note has all of those words in one place. These are the closest and may be about something else. \
+                     Search for other words too, such as the error message as the program prints it.\n"
+                };
                 let blocks: Vec<String> = results
                     .iter()
                     .take(SEARCH_NOTES)
@@ -120,7 +124,11 @@ impl Server {
                             lines.push(format!("{indent}line {n}: {line}"));
                             last = heading;
                         }
-                        let missing = if r.missing.is_empty() { String::new() } else { format!(" [without: {}]", r.missing.join(", ")) };
+                        let missing = match &r.missing[..] {
+                            [] if r.scattered => " [words in different places]".to_string(),
+                            [] => String::new(),
+                            missing => format!(" [without: {}]", missing.join(", ")),
+                        };
                         format!("{}{missing}\n{}", describe(&r.doc), lines.join("\n"))
                     })
                     .collect();
@@ -235,7 +243,7 @@ fn tools() -> Value {
         },
         {
             "name": "search_notes",
-            "description": "Find notes that contain every word of the query (case-insensitive), or the closest ones if none does. Among equal matches, notes with a status other than active come last. Returns the best matching lines and the heading they are under, which read_note takes as `heading`.",
+            "description": "Find notes that contain every word of the query (case-insensitive), or the closest ones if none has them in one place. Among equal matches, notes with a status other than active come last. Returns the best matching lines and the heading they are under, which read_note takes as `heading`.",
             "inputSchema": {
                 "type": "object",
                 "properties": { "query": string("Words to look for") },
@@ -379,7 +387,8 @@ mod tests {
         assert!(text(&call(&server, "read_note", json!({ "id": "decisions/cache" }))).ends_with("# Cache\nRedis, 5 minute expiry.\n"));
 
         let near = call(&server, "search_notes", json!({ "query": "redis expiry policy" }));
-        assert!(text(&near).starts_with("No note contains all of those words. The closest:\ndecisions/cache.md: Cache"));
+        assert!(text(&near).starts_with("No note has all of those words in one place."));
+        assert!(text(&near).contains("\ndecisions/cache.md: Cache"));
         assert!(text(&near).contains("[without: policy]"));
         assert_eq!(text(&call(&server, "search_notes", json!({ "query": "kafka" }))), "No note contains those words.");
 
@@ -396,6 +405,20 @@ mod tests {
         let line = "old.md: Old login (status: deprecated; category: api; verified: 2026-12-21)";
         assert_eq!(text(&call(&server, "list_notes", json!({}))), line);
         assert!(text(&call(&server, "search_notes", json!({ "query": "cookies" }))).starts_with(line));
+    }
+
+    #[test]
+    fn a_search_says_when_the_words_are_only_spread_over_a_note() {
+        let (_dir, server) = server();
+        call(&server, "create_note", json!({ "id": "bugs", "content": "# Bugs\n## ONE\nport taken\n## TWO\napp exits\n" }));
+        let found = call(&server, "search_notes", json!({ "query": "app port" }));
+        assert!(text(&found).starts_with("No note has all of those words in one place."), "{}", text(&found));
+        assert!(text(&found).contains("bugs.md: Bugs [words in different places]\n"));
+        // Next to a section that has them all, only the other note is marked.
+        call(&server, "create_note", json!({ "id": "app", "content": "# App\nport 80\n" }));
+        let found = call(&server, "search_notes", json!({ "query": "app port" }));
+        assert!(text(&found).starts_with("app.md: App\n"), "{}", text(&found));
+        assert!(text(&found).contains("bugs.md: Bugs [words in different places]\n"));
     }
 
     #[test]
