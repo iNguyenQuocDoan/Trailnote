@@ -7,7 +7,7 @@ Hỏi chủ repo trước khi tạo tag và release. Các bản đã phát hành
 
 ## Các bước
 1. Đổi số phiên bản trong một commit `chore: release <bản>`: `Cargo.toml`, `Cargo.lock`, `README.md`, `README.vi.md`, `crates/trailnote-app/tauri.conf.json`, `mcpb/manifest.json`, `.claude-plugin/marketplace.json`, `plugins/trailnote/.claude-plugin/plugin.json`, `server.json`. Mẫu: `942d650`.
-2. Chờ đủ bốn job CI xanh trên đúng commit sẽ gắn tag. Job macOS không được cấp máy thì xem ISSUE-010.
+2. Chờ đủ sáu job CI xanh trên đúng commit sẽ gắn tag. Job macOS không được cấp máy thì xem ISSUE-010.
 3. Đóng gói trên Windows từ `target/release/`:
    - `trailnote-<bản>-windows-x64.zip`: `trailnote.exe`, `trailnote-app.exe`, `LICENSE-MIT`, `LICENSE-APACHE`, `README.md`.
    - `trailnote-<bản>-windows-x64.mcpb`: chép `target/release/trailnote.exe` vào `mcpb/server/`, rồi `npx @anthropic-ai/mcpb pack mcpb <file>`.

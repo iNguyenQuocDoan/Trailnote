@@ -15,11 +15,13 @@ category: tiến độ
 
 ## Next
 - Việc sẽ làm sau, theo thứ tự ưu tiên:
-  1. Hai điểm yếu benchmark làm lộ ra: ISSUE-022, và Haiku trả lời "không có trong ghi chú" mà chưa tra (4/40 lượt).
+  1. Haiku trả lời "không có trong ghi chú" mà chưa tra (4/40 lượt).
 - Hoãn theo ý chủ repo ngày 2026-12-31, làm Windows trước: bản dựng sẵn cho macOS và Linux.
 
 ## Done
 Chỉ ghi việc có trên `main` mà chưa phát hành. Việc cũ hơn xem các bản phát hành và `git log`. Cách phát hành ở `RELEASING.md`.
 
+- 2027-01-02: tìm kiếm không để ghi chú có các từ nằm rải rác che ghi chú đúng, và báo cho agent biết (ISSUE-022).
+- 2027-01-02: CI build app và chạy test giao diện trên cả Windows, macOS, Linux. App đã được thử trên máy macOS và Ubuntu của GitHub (`APP_TESTING.md`).
 - 2027-01-02: gỡ dự án thì hỏi trước khi bỏ chữ chưa lưu (ISSUE-023).
 - 2026-12-31: benchmark trong `bench/`, kết quả ở `docs/benchmark.md`. Qua MCP, ngữ cảnh ít hơn nạp cả bộ 71% (Haiku) và 77% (Sonnet), đúng 35/40 và 38/40 so với 40/40.

@@ -10,7 +10,7 @@ category: kiểm thử
 - Một test: `cargo test -p trailnote-cli mcp::tests::handshake_and_tool_list`
 - Test giao diện app (Node 22, không cần cài gói): `node --test crates/trailnote-app/tests/ui.test.mjs`
 - Lint: `cargo clippy --workspace --all-targets -j 1`
-- CI (`.github/workflows/ci.yml`): test `trailnote-core` và `trailnote-cli` trên Windows, macOS, Linux; chạy test giao diện và build `trailnote-app` trên Windows. Không chạy khi commit chỉ đổi `.memory/`, `docs/` hoặc file `.md` ở gốc repo.
+- CI (`.github/workflows/ci.yml`): test `trailnote-core` và `trailnote-cli` trên Windows, macOS, Linux; chạy test giao diện và build `trailnote-app` cũng trên ba hệ đó. Không chạy khi commit chỉ đổi `.memory/`, `docs/` hoặc file `.md` ở gốc repo.
 
 ## Layout
 - Unit test: module `tests` ở cuối từng file trong `crates/*/src/`.
@@ -39,5 +39,5 @@ category: kiểm thử
 
 ## Known Gaps
 - `ui.test.mjs` không kiểm tra bố cục, CSS và phần Rust của app. Thử tay: chạy `target/debug/trailnote-app.exe` rồi bấm. Script click và chụp màn hình từng dùng không còn trên máy.
-- App mới chỉ thử trên Windows 11. Hộp thoại chọn thư mục của hệ điều hành mới được giả lập, chưa thử thật.
+- Trên macOS và Ubuntu, app mới được thử trên máy của GitHub, cách chạy ở `APP_TESTING.md`. Hộp thoại chọn thư mục của hệ điều hành mới được giả lập, chưa thử thật.
 - Plugin thử bằng `claude -p --plugin-dir plugins/trailnote` trong một dự án tạm.
