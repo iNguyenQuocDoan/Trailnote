@@ -17,7 +17,7 @@
         el.scrollIntoView({ block: 'nearest' });
         const r = el.getBoundingClientRect();
         const at = (await win.innerPosition()).toLogical(await win.scaleFactor());
-        out = { x: Math.round(at.x + r.x + r.width / 2), y: Math.round(at.y + r.y + Math.min(r.height / 2, 200)) };
+        out = { left: r.x + r.width / 2, fromBottom: innerHeight - r.y - Math.min(r.height / 2, 200), x: Math.round(at.x + r.x + r.width / 2), y: Math.round(at.y + r.y + Math.min(r.height / 2, 200)) };
       } else {
         out = {
           project: state.project, inert: document.body.inert, editor: $('editor')?.value ?? null, original: state.note?.original ?? null,

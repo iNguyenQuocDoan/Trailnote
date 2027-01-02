@@ -26,7 +26,10 @@ const ask = async (q) => {
 const look = () => ask({ op: 'state' });
 const until = async (ok, ms = 8000) => { let s; for (const t = Date.now(); Date.now() - t < ms; await wait(80)) { s = await look(); if (ok(s)) return true; } console.log('     last state:', JSON.stringify({ ...s, T: undefined, editor: s.editor?.slice(0, 60), original: undefined })); return false; };
 const mouse = (x, y) => (mac ? run('cliclick', `c:${x},${y}`) : run('xdotool', 'mousemove', x, y, 'click', 1));
-const click = async (sel, text) => { const { x, y } = await ask({ op: 'rect', sel, text }); mouse(x, y); await wait(250); };
+const click = async (sel, text) => { const at = await ask({ op: 'rect', sel, text }); let { x, y } = at;
+  // On macOS the app reports the top of the title bar as the top of the page.
+  if (mac) { const [wx, wy, , wh] = run('osascript', '-e', `tell application "System Events" to tell (first process whose unix id is ${app.pid}) to get (position of window 1) & (size of window 1)`).split(',').map(Number); x = Math.round(wx + at.left); y = Math.round(wy + wh - at.fromBottom); }
+  mouse(x, y); await wait(250); };
 const keys = (t) => (mac ? run('osascript', '-e', `tell application "System Events" to keystroke "${t}"`) : run('xdotool', 'type', '--delay', 40, t));
 const type = async (t) => { await click('#editor'); keys(t); await wait(300); };
 const press = async (b, s = 8) => { const out = mac ? run('osascript', path.join(here, 'press.applescript'), app.pid, b, s) : run('python3', path.join(here, 'press.py'), app.pid, b, s); await wait(400); return out; };
