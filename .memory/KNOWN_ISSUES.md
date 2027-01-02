@@ -508,3 +508,25 @@ Các test `search_does_not_let_scattered_words_hide_a_better_note`, `an_entry_wi
 
 ### Prevention
 Các test `removing a project ...`, `removing the last project ...`, `nothing can be typed ...`, `unsaved text is kept when its project could not be removed` trong `ui.test.mjs`. Đã thử trên app thật ở Windows 11, và chạy lại hàm cũ trong app thì cả hai lỗi hiện ra.
+
+## ISSUE-024: trailnote.exe không chạy trên Windows chưa có Visual C++ Runtime
+
+- Date: 2027-01-02
+- Status: Resolved (trên `main`, chưa phát hành)
+- Severity: cao, CLI và MCP server không khởi động được
+- Affected: `trailnote.exe` trong gói phát hành từ 0.1.0 tới 0.1.3
+
+### Problem
+Máy không có `VCRUNTIME140.dll` thì chương trình thoát ngay với mã `0xC0000135` (`STATUS_DLL_NOT_FOUND`). Máy của chủ repo có sẵn DLL này nên thử gói phát hành ở đây không thấy lỗi.
+
+### Steps to Reproduce
+Mô phỏng: chép file exe, đổi tên DLL trong file thành một tên không có thật (`VCRUNTIME14X.dll`) rồi chạy. Chưa thử trên một máy Windows thật sự thiếu DLL.
+
+### Root Cause
+Rust trên Windows mặc định liên kết động với runtime C. `trailnote-app.exe` không bị, bảng import của nó không có DLL này.
+
+### Fix
+`target-feature=+crt-static` trong `.cargo/config.toml`. Bản release của CLI và app build lại không còn cần DLL này. Đã chạy thử CLI, MCP và mở app. Người chưa có bản mới thì cài Visual C++ Redistributable x64 của Microsoft.
+
+### Prevention
+Một bước trong `ci.yml` trên Windows báo đỏ khi file exe cần `VCRUNTIME140`. Chạy bước đó trên file exe của 0.1.3 thì đỏ.
