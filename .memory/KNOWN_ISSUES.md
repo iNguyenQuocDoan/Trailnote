@@ -479,3 +479,23 @@ Chưa sửa. Trước mắt: ghi lỗi bằng thông báo gốc thì thêm một
 
 ### Prevention
 Câu `app-exits` trong `bench/questions.json`.
+
+## ISSUE-023: gỡ dự án thì mất chữ chưa lưu
+
+- Date: 2027-01-02
+- Status: Resolved (trên `main`, chưa phát hành)
+- Severity: cao, mất chữ người dùng đã gõ
+- Affected: `trailnote-app` 0.1.3 trở về trước
+
+### Problem
+- Còn dự án khác: app gỡ xong mới hỏi bỏ thay đổi. Chọn "Ở lại" thì chữ vẫn trên màn hình nhưng không lưu được, app báo `invalid args project for command save_note`.
+- Gỡ dự án cuối cùng: chữ chưa lưu mất luôn, không hỏi.
+
+### Root Cause
+`forgetProject` không gọi `confirmLeave`. Nó gán `state.project = null` rồi mới gọi `loadProjects`. Câu hỏi chỉ hiện nhờ `openProject`, còn `showNoProject` xoá ô soạn thảo mà không hỏi.
+
+### Fix
+`forgetProject` hỏi trước khi gỡ. Trong lúc gỡ, cả trang bị khoá bằng `inert`. Gỡ xong mới dọn ô soạn thảo, nên gỡ lỗi thì chữ vẫn còn và vẫn lưu được.
+
+### Prevention
+Các test `removing a project ...`, `removing the last project ...`, `nothing can be typed ...`, `unsaved text is kept when its project could not be removed` trong `ui.test.mjs`. Đã thử trên app thật ở Windows 11, và chạy lại hàm cũ trong app thì cả hai lỗi hiện ra.

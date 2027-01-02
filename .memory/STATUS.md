@@ -5,7 +5,7 @@ category: tiến độ
 
 <!-- Việc đang tới đâu. Sửa thẳng file này mỗi khi trạng thái đổi, không giữ lịch sử ở đây. Luật nghiệp vụ ghi ở REQUIREMENTS.md, lý do ghi ở DECISIONS.md. -->
 
-- Cập nhật lần cuối: 2026-12-31
+- Cập nhật lần cuối: 2027-01-02
 
 ## In Progress
 | Việc | Trạng thái | Đang chờ gì | Bước tiếp theo |
@@ -21,4 +21,5 @@ category: tiến độ
 ## Done
 Chỉ ghi việc có trên `main` mà chưa phát hành. Việc cũ hơn xem các bản phát hành và `git log`. Cách phát hành ở `RELEASING.md`.
 
+- 2027-01-02: gỡ dự án thì hỏi trước khi bỏ chữ chưa lưu (ISSUE-023).
 - 2026-12-31: benchmark trong `bench/`, kết quả ở `docs/benchmark.md`. Qua MCP, ngữ cảnh ít hơn nạp cả bộ 71% (Haiku) và 77% (Sonnet), đúng 35/40 và 38/40 so với 40/40.

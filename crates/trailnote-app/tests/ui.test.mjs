@@ -52,7 +52,7 @@ async function start(projects, details = {}) {
   const asked = [];
   let memoryChanged;
   let closeRequested;
-  let discard = false;
+  let agrees = () => false;
 
   const answers = {
     projects: () => Object.keys(projects).map((name) => ({ name, path: `/${name}`, exists: true })),
@@ -76,6 +76,10 @@ async function start(projects, details = {}) {
       .filter((id) => projects[project][id].includes(query))
       .map((id) => ({ doc: doc(project, id), missing: [], lines: [] })),
     watch: () => null,
+    forget_project: ({ name }) => {
+      if (details.listLocked) throw 'the list of projects is in use';
+      delete projects[name];
+    },
   };
   const invoke = async (cmd, args) => {
     calls.push({ cmd, args });
@@ -101,7 +105,7 @@ async function start(projects, details = {}) {
       __TAURI__: {
         core: { invoke },
         dialog: {
-          ask: async (question) => { asked.push(question); return discard; },
+          ask: async (question) => { asked.push(question); return agrees(question); },
           open: async () => ['new.md'],
         },
         window: { getCurrentWindow: () => ({ onCloseRequested: (run) => { closeRequested = run; } }) },
@@ -110,6 +114,7 @@ async function start(projects, details = {}) {
     },
     document: Object.assign(new Element('document'), {
       documentElement: {},
+      body: page,
       getElementById: $,
       createElement: (tag) => new Element(tag),
       querySelector: (selector) => page.querySelector(selector),
@@ -132,8 +137,10 @@ async function start(projects, details = {}) {
     $, asked,
     editor: () => $('editor')?.value,
     shown: () => page.querySelector('.note-id')?.textContent,
-    type: (text) => { $('editor').value = text; $('editor').fire('input'); },
-    click: async (where, text) => { (text ? button(where, text) : $(where)).fire('click'); await settle(); },
+    type: (text) => { if (!page.inert) { $('editor').value = text; $('editor').fire('input'); } },
+    click: async (where, text) => { if (!page.inert) (text ? button(where, text) : $(where)).fire('click'); await settle(); },
+    /** Runs a function of app.js, to see it fail. */
+    run: (name) => context[name](),
     agentChanged: async () => { memoryChanged(); await settle(); },
     /** Asks the window to close. Returns whether it does. */
     close: async () => {
@@ -141,7 +148,9 @@ async function start(projects, details = {}) {
       await closeRequested?.({ preventDefault: () => { closes = false; } });
       return closes;
     },
-    discardWhenAsked: () => { discard = true; },
+    discardWhenAsked: () => { agrees = () => true; },
+    /** Says yes to the questions that match, no to the others. */
+    agreeTo: (pattern) => { agrees = (question) => pattern.test(question); },
     /** Holds back the next answer to `cmd`. Returns what lets it through. */
     hold: (cmd) => {
       const h = { cmd };
@@ -475,4 +484,66 @@ test('closing the window does not ask when everything is saved', async () => {
   await app.click('save');
   assert.equal(await app.close(), true);
   assert.equal(app.asked.length, 0);
+});
+
+test('removing a project asks before unsaved text is dropped', async () => {
+  const notes = { 'A.md': 'a' };
+  const app = await start({ shop: notes, blog: { 'B.md': 'b' } });
+  await app.click('notes', 'A.md');
+  app.type('draft');
+  app.agreeTo(/^Remove shop/);
+  await app.click('forget');
+  assert.equal(app.sent('forget_project').length, 0);
+  assert.equal(app.editor(), 'draft');
+  await app.click('save');
+  assert.equal(notes['A.md'], 'draft');
+});
+
+test('removing the last project asks before unsaved text is dropped', async () => {
+  const app = await start({ shop: { 'A.md': 'a' } });
+  await app.click('notes', 'A.md');
+  app.type('draft');
+  app.agreeTo(/^Remove shop/);
+  await app.click('forget');
+  assert.equal(app.sent('forget_project').length, 0);
+  assert.equal(app.editor(), 'draft');
+});
+
+test('a project is removed after its unsaved text is given up', async () => {
+  const app = await start({ shop: { 'A.md': 'a' }, blog: { 'B.md': 'b' } });
+  await app.click('notes', 'A.md');
+  app.type('draft');
+  app.discardWhenAsked();
+  await app.click('forget');
+  assert.equal(app.asked.length, 2);
+  assert.equal(app.sent('forget_project')[0].name, 'shop');
+  assert.doesNotMatch(app.$('projects').textContent, /shop/);
+  assert.match(app.$('notes').textContent, /B\.md/);
+});
+
+test('nothing can be typed or opened while a project is removed', async () => {
+  const app = await start({ shop: { 'A.md': 'a' }, blog: { 'B.md': 'b' } });
+  await app.click('notes', 'A.md');
+  app.agreeTo(/^Remove shop/);
+  const release = app.hold('forget_project');
+  await app.click('forget');
+  app.type('draft');
+  assert.equal(app.editor(), 'a');
+  await release();
+  assert.equal(app.editor(), undefined);
+  await app.click('notes', 'B.md');
+  app.type('b2');
+  assert.equal(app.editor(), 'b2');
+});
+
+test('unsaved text is kept when its project could not be removed', async () => {
+  const notes = { 'A.md': 'a' };
+  const app = await start({ shop: notes }, { listLocked: true });
+  await app.click('notes', 'A.md');
+  app.type('draft');
+  app.discardWhenAsked();
+  await assert.rejects(app.run('forgetProject'), (err) => /in use/.test(err));
+  assert.match(app.$('status').textContent, /in use/);
+  await app.click('save');
+  assert.equal(notes['A.md'], 'draft');
 });

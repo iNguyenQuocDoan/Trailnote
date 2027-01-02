@@ -241,15 +241,23 @@ async function showKindForm(path, isNew) {
 }
 
 async function forgetProject() {
+  const name = state.project;
   const ok = await dialog.ask(
-    T.forgetQuestion(state.project),
+    T.forgetQuestion(name),
     { title: 'Trailnote', kind: 'warning', okLabel: T.forget, cancelLabel: T.cancel },
   );
-  if (!ok) return;
-  await call('forget_project', { name: state.project });
-  state.project = null;
-  localStorage.removeItem('project');
-  await loadProjects();
+  if (!ok || !(await confirmLeave())) return;
+  // Text typed into a note of a removed project could not be saved.
+  document.body.inert = true;
+  try {
+    await call('forget_project', { name });
+    state.project = null;
+    leaveNote();
+    localStorage.removeItem('project');
+    await loadProjects();
+  } finally {
+    document.body.inert = false;
+  }
 }
 
 // ---------- notes list ----------
