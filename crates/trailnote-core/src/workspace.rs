@@ -54,6 +54,8 @@ pub struct SearchResult {
     pub doc: Doc,
     /// Words of the query that this note does not have. Only filled when no note has them all.
     pub missing: Vec<String>,
+    /// It has every word, but not in one place: see [`sections::most_together`]. They may be about different things.
+    pub scattered: bool,
     /// Matching lines as (line number from 1, trimmed text, heading), those with the most words first.
     /// Of a long line, only the part that matches best.
     /// The heading is the closest one above the line that [`Workspace::read_section`] can find by its text.
@@ -371,7 +373,10 @@ impl Workspace {
 
     /// Notes that contain every word of `query`, case-insensitive, with the lines that match.
     /// If there are none, the notes with the most of its words, but at least half of them.
-    /// Those with the most words in a single line come first, then those to trust most.
+    /// Words that are only spread over a note do not rule out others: up to three others
+    /// with at least half of the words in one place, and no less than two, are returned as well.
+    /// Those with the most words in one place come first, then those with the most words,
+    /// then with the most in a single line, then those to trust most.
     pub fn search(&self, query: &str) -> Result<Vec<SearchResult>> {
         let words: Vec<String> = query.split_whitespace().map(|w| normalized(bare_word(w))).collect();
         if words.is_empty() {
@@ -386,20 +391,33 @@ impl Workspace {
             }
             let mut lines: Vec<_> =
                 text.lines().enumerate().map(|(i, line)| (hits(line, &words), i + 1, line)).filter(|l| l.0 > 0).collect();
-            lines.sort_by_key(|l| std::cmp::Reverse(l.0));
-            let best = lines.first().map_or(0, |l| l.0);
+            let best = lines.iter().map(|l| l.0).max().unwrap_or(0);
             let doc = doc_from(&id, &text);
             let headings = sections::headings(&text);
+            let (together, in_best) = sections::most_together(&id, &text, &headings, &words);
+            lines.sort_by_key(|l| (!in_best[l.1 - 1], std::cmp::Reverse(l.0)));
+            let scattered = missing.is_empty() && together < words.len();
             let lines = lines
                 .into_iter()
                 .map(|(_, n, line)| (n, excerpt(line.trim(), &words), sections::above(&headings, n - 1, &doc.title)))
                 .collect();
-            results.push((best, SearchResult { doc, missing, lines }));
+            results.push((together, best, SearchResult { doc, missing, scattered, lines }));
         }
-        let fewest = results.iter().map(|(_, r)| r.missing.len()).min().unwrap_or(0);
-        results.retain(|(_, r)| r.missing.len() == fewest);
-        results.sort_by_key(|(best, r)| (std::cmp::Reverse(*best), r.doc.status));
-        Ok(results.into_iter().map(|(_, r)| r).collect())
+        let fewest = results.iter().map(|(.., r)| r.missing.len()).min().unwrap_or(0);
+        let most = results.iter().map(|(together, ..)| *together).max().unwrap_or(0);
+        // With every word in one place somewhere, near misses stay out.
+        // Neither does one word count as near, or a search for two would list every note with either.
+        let near = |together: usize| most < words.len() && together > 1 && together * 2 >= words.len();
+        results.sort_by_key(|(together, best, r)| {
+            (std::cmp::Reverse(*together), r.missing.len(), std::cmp::Reverse(*best), r.doc.status)
+        });
+        let mut room = 3;
+        results.retain(|(together, _, r)| {
+            let is_near = r.missing.len() > fewest && near(*together) && room > 0;
+            room -= usize::from(is_near);
+            is_near || r.missing.len() == fewest
+        });
+        Ok(results.into_iter().map(|(.., r)| r).collect())
     }
 
     /// Groups of notes whose bodies are identical (frontmatter and line endings ignored).
@@ -1194,6 +1212,85 @@ mod tests {
         // A note with every word leaves no room for near misses.
         let results = ws.search("cargo paging").unwrap();
         assert_eq!((results.len(), results[0].missing.len()), (1, 0));
+    }
+
+    #[test]
+    fn search_does_not_let_scattered_words_hide_a_better_note() {
+        let (_dir, ws) = setup();
+        ws.create("long", "# Issues\n## ONE\nthe app is slow\n## TWO\nexits early\n## THREE\nresource list\n## FOUR\nbusy day\n").unwrap();
+        ws.create("right", "# Driving\n## Errors\nThe app exits: resource in use\n").unwrap();
+        let found = |query: &str| {
+            let results = ws.search(query).unwrap();
+            results.into_iter().map(|r| (r.doc.id, r.missing.len(), r.scattered)).collect::<Vec<_>>()
+        };
+        let note = |id: &str, missing, scattered| (id.to_string(), missing, scattered);
+        assert_eq!(found("app exits resource busy"), [note("right.md", 1, false), note("long.md", 0, true)]);
+        // Every word in one section: that is the answer, and near misses stay out.
+        assert_eq!(found("app exits resource"), [note("right.md", 0, false), note("long.md", 0, true)]);
+        assert_eq!(found("busy day"), [note("long.md", 0, false)]);
+    }
+
+    #[test]
+    fn words_of_the_title_and_of_headings_above_count_for_a_section() {
+        let (_dir, ws) = setup();
+        ws.create("api/login", "# Session\n## BUG-1: Cookies\n### Fix\nrenew them\n## BUG-2: Disk\n### Fix\nclean up\n").unwrap();
+        for query in ["login renew", "session cookies fix", "cookies renew"] {
+            assert!(!ws.search(query).unwrap()[0].scattered, "{query}");
+        }
+        assert!(ws.search("cookies clean").unwrap()[0].scattered);
+    }
+
+    #[test]
+    fn a_search_for_two_words_does_not_list_every_note_with_one() {
+        let (_dir, ws) = setup();
+        ws.create("z", "# Bugs\n## ONE\napp exits\n## TWO\nport taken\n").unwrap();
+        for i in 0..12 {
+            ws.create(&format!("a{i}"), "# Other\nport 80\n").unwrap();
+        }
+        let found = ws.search("app port").unwrap();
+        assert_eq!((found.len(), found[0].doc.id.as_str(), found[0].scattered), (1, "z.md", true));
+        // Among equals, the one that has every word comes first.
+        ws.create("b", "# Other\nport taken\n").unwrap();
+        let ids: Vec<_> = ws.search("exits port taken").unwrap().into_iter().map(|r| r.doc.id).collect();
+        assert_eq!(ids, ["z.md", "b.md"]);
+    }
+
+    #[test]
+    fn near_misses_do_not_crowd_out_the_note_with_every_word() {
+        let (_dir, ws) = setup();
+        ws.create("full", "# Bugs\n## ONE\napp exits\n## TWO\nport taken\n").unwrap();
+        for i in 0..12 {
+            ws.create(&format!("near{i}"), "# Other\napp exits port\n").unwrap();
+        }
+        let found = ws.search("app exits port taken").unwrap();
+        assert_eq!(found.len(), 4);
+        assert_eq!((found[3].doc.id.as_str(), found[3].scattered), ("full.md", true));
+    }
+
+    #[test]
+    fn an_entry_with_its_subsections_is_one_place() {
+        let (_dir, ws) = setup();
+        let scattered = |text: &str, query: &str| {
+            fs::write(ws.memory_dir().join("n.md"), text).unwrap();
+            ws.search(query).unwrap()[0].scattered
+        };
+        assert!(!scattered("# Bugs\n## BUG-1\nport taken\n### On Windows\napp exits\n", "app port"));
+        let fix = "### Fix\nrestart app\n## BUG-2\n### Fix\nwait\n";
+        assert!(!scattered(&format!("# Bugs\n## BUG-1\nport taken\n{fix}"), "port restart"));
+        assert!(!scattered(&format!("# Bugs\n## BUG-1\nport taken\n### Why\nold one\n{fix}"), "port restart"));
+        assert!(scattered(&format!("# Bugs\n## BUG-1\nport taken\n{fix}"), "port wait"));
+        assert!(!scattered("# Bugs\n## BUG-1\n### Problem\nport taken\n### Fix\nrestart app\n", "port restart"));
+        // Two entries with the same name are still two, and so are entries one level down.
+        assert!(scattered("# Log\n## Notes\nport taken\n## BUG-1\nx\n## Notes\napp exits\n", "app port"));
+        assert!(scattered("# Log\n## All\n### A\n#### Fix\nport taken\n### B\n#### Fix\napp exits\n", "app port"));
+    }
+
+    #[test]
+    fn lines_of_the_best_section_come_first() {
+        let (_dir, ws) = setup();
+        ws.create("n", "# N\n## A\napp exits\napp exits\n## B\napp\nexits\nresource\nbusy\n").unwrap();
+        let found = ws.search("app exits resource busy").unwrap();
+        assert_eq!(found[0].lines.iter().map(|l| l.0).collect::<Vec<_>>(), [6, 7, 8, 9, 3, 4]);
     }
 
     #[test]

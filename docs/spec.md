@@ -109,7 +109,7 @@ Claude Code bỏ qua `AGENTS.md` khi dự án có `CLAUDE.md`, và các bản tr
 
 ### 1.6 CI
 
-GitHub Actions chạy test của `trailnote-core` và `trailnote-cli` trên Windows, macOS, Linux. App chỉ build trên Windows.
+GitHub Actions chạy test của `trailnote-core` và `trailnote-cli` trên Windows, macOS, Linux. App được build và chạy test giao diện trên cả ba.
 
 ### Xong khi
 
@@ -143,7 +143,7 @@ last_verified: 2026-12-21
   - `archived`: chỉ giữ để tra cứu.
 - `last_verified`: ngày gần nhất có người đối chiếu nội dung với thực tế, dạng `YYYY-MM-DD`.
 - `INDEX.md` ghi `status` cạnh ghi chú không phải `active`, để agent biết trước khi mở. Ghi chú `archived` xếp cuối phân loại của nó.
-- Tìm kiếm: các ghi chú khớp ngang nhau thì xếp theo `active`, `draft`, `outdated`, `deprecated`, `archived`. Ghi chú khớp nhiều từ hơn vẫn đứng trước.
+- Tìm kiếm: các ghi chú khớp ngang nhau thì xếp theo `active`, `draft`, `outdated`, `deprecated`, `archived`. Ghi chú có nhiều từ hơn ở cùng một chỗ vẫn đứng trước.
 - Chọn `active` thì bỏ dòng `status`.
 - Trailnote không tự đổi `status`.
 

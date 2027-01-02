@@ -16,7 +16,7 @@ Có ba cách dùng: ứng dụng desktop `trailnote-app`, dòng lệnh `trailnot
 
 Hướng dẫn sử dụng từng bước: [docs/huong-dan.md](docs/huong-dan.md).
 
-Viết cho Windows, macOS và Linux. Hiện mới chạy thử trên Windows 11.
+Dùng hằng ngày trên Windows 11. Trên macOS và Ubuntu, app desktop mới được thử trên máy của GitHub: mở, sửa, lưu ghi chú, nhận thay đổi của agent, gỡ dự án và đóng cửa sổ.
 
 ## Sao không dùng CLAUDE.md?
 
@@ -155,7 +155,7 @@ my-project/
 | `trailnote list [--category C] [--tag T]` | Liệt kê ghi chú. |
 | `trailnote show NOTE` | In nội dung ghi chú. |
 | `trailnote edit NOTE` | Mở ghi chú bằng `$VISUAL` hoặc `$EDITOR`. Nếu không đặt thì dùng `notepad` trên Windows, `vi` trên hệ khác. |
-| `trailnote search WORD... [--category C]` | Tìm ghi chú chứa đủ mọi từ (không phân biệt hoa thường, gõ không dấu cũng được), ghi chú khớp nhất lên trước. Không có thì in các ghi chú gần nhất và từ còn thiếu. |
+| `trailnote search WORD... [--category C]` | Tìm ghi chú chứa đủ mọi từ (không phân biệt hoa thường, gõ không dấu cũng được), ghi chú khớp nhất lên trước. Không ghi chú nào có đủ từ ở cùng một chỗ thì in các ghi chú gần nhất, từ còn thiếu, và báo khi các từ chỉ nằm rải rác. |
 | `trailnote tag NOTE [--category C \| --clear-category] [--add T]... [--remove T]... [--status S] [--verified NGÀY]` | Đổi category, tag, trạng thái và ngày kiểm tra gần nhất. `--status active` và `--verified=` bỏ hai mục này. |
 | `trailnote dupes` | Liệt kê các ghi chú trong `.memory/` có nội dung giống nhau. |
 | `trailnote check` | Báo lỗi trong ghi chú theo dạng `note.md:dòng`: link hỏng, số mục như `ADR-001` dùng hai lần, `Superseded by` trỏ tới mục không có, pull request còn ghi "chưa merge" trong khi ghi chú khác ghi là đã merge, `status` hoặc `last_verified` sai, mục lục cũ. Không sửa gì. Có lỗi thì mã thoát khác 0, nên chạy được trong CI. |
