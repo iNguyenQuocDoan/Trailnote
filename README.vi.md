@@ -30,7 +30,7 @@ Vẫn dùng CLAUDE.md được. Trailnote lo phần CLAUDE.md không làm:
 
 ## Tải bản dựng sẵn
 
-Trên Windows, tải `trailnote-0.1.3-windows-x64.zip` ở [bản phát hành mới nhất](https://github.com/iNguyenQuocDoan/Trailnote/releases/latest). Trong đó có `trailnote.exe` (dòng lệnh và MCP server) và `trailnote-app.exe` (ứng dụng desktop). Đặt `trailnote.exe` vào một thư mục nằm trong `PATH`.
+Trên Windows, tải `trailnote-0.1.4-windows-x64.zip` ở [bản phát hành mới nhất](https://github.com/iNguyenQuocDoan/Trailnote/releases/latest). Trong đó có `trailnote.exe` (dòng lệnh và MCP server) và `trailnote-app.exe` (ứng dụng desktop). Đặt `trailnote.exe` vào một thư mục nằm trong `PATH`.
 
 ## Ứng dụng desktop
 
@@ -103,7 +103,7 @@ Plugin cho Claude Code nối MCP server ở mọi dự án. Nó kèm một skill
 
 Sau đó chạy `trailnote connect claude` một lần trong mỗi dự án, để phiên nào cũng bắt đầu với mục lục ghi chú. Plugin không tự làm việc này.
 
-Với Claude Desktop trên Windows, tải `trailnote-0.1.3-windows-x64.mcpb` ở [bản phát hành mới nhất](https://github.com/iNguyenQuocDoan/Trailnote/releases/latest) rồi mở bằng Claude Desktop. Nó hỏi thư mục dự án có ghi chú cần dùng. Gói này có sẵn `trailnote.exe`, không cần cài thêm gì.
+Với Claude Desktop trên Windows, tải `trailnote-0.1.4-windows-x64.mcpb` ở [bản phát hành mới nhất](https://github.com/iNguyenQuocDoan/Trailnote/releases/latest) rồi mở bằng Claude Desktop. Nó hỏi thư mục dự án có ghi chú cần dùng. Gói này có sẵn `trailnote.exe`, không cần cài thêm gì.
 
 Nếu chỉ cần MCP, chạy trong thư mục dự án:
 
