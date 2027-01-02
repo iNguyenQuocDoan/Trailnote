@@ -194,11 +194,23 @@ async fn connect_claude_rules() -> Reply<Connected> {
     })
 }
 
+/// Test branch only: hands answers from the page to the test script and reads its next question.
+#[tauri::command]
+fn probe(answer: Option<String>) -> String {
+    let dir = PathBuf::from(std::env::var_os("PROBE_DIR").expect("PROBE_DIR"));
+    if let Some(text) = answer {
+        std::fs::write(dir.join("answer.tmp"), text).unwrap();
+        std::fs::rename(dir.join("answer.tmp"), dir.join("answer.json")).unwrap();
+    }
+    std::fs::read_to_string(dir.join("ask.json")).unwrap_or_default()
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(MemoryWatch(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
+            probe,
             projects,
             is_new_project,
             add_project,
