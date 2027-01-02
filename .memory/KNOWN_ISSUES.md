@@ -542,13 +542,9 @@ Một bước trong `ci.yml` trên Windows báo đỏ khi file exe cần `VCRUNT
 Rust ghi đường dẫn mã nguồn của thư viện vào thông báo lỗi, nên file có `C:\Users\<tên>\.cargo\...`.
 
 ### Fix
-Build bản phát hành bằng lệnh dưới đây, thay `<tên>` bằng tên tài khoản. Không dùng biến `RUSTFLAGS`: nó thay hẳn `.cargo/config.toml`, làm mất `+crt-static` và ISSUE-024 quay lại.
-
-```
-cargo build --release --locked -p trailnote-cli -p trailnote-app -j 2 --config 'target.x86_64-pc-windows-msvc.rustflags=["--remap-path-prefix","C:\\Users\\<tên>=~"]'
-```
+Build bản phát hành bằng lệnh ở bước 3 của `RELEASING.md`, có `--remap-path-prefix`. Không dùng biến `RUSTFLAGS`: nó thay hẳn `.cargo/config.toml`, làm mất `+crt-static` và ISSUE-024 quay lại.
 
 Build lại từ đầu mất khoảng 18 phút với `-j 2` trên máy này.
 
 ### Prevention
-Trước khi đóng gói: `grep -a -c 'Users.<tên>' target/release/*.exe` phải ra 0.
+Bước 3 của `RELEASING.md` kiểm tra file exe trước khi đóng gói.
