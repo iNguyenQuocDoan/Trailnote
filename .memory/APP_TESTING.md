@@ -23,7 +23,7 @@ Máy này không có macOS hay Linux, nên app được chạy trên máy của 
 2. `guitest/drive.mjs` bấm chuột và gõ phím thật (`xdotool`, `cliclick`), bấm hộp thoại của hệ điều hành qua AT-SPI hoặc System Events, rồi đọc file trên đĩa.
 3. Ảnh chụp nằm trong artifact `shots-*` của lượt chạy.
 
-Ngày 2027-01-02: 25/25 mục qua trên cả hai. Trên macOS `innerPosition()` của Tauri trả về đỉnh thanh tiêu đề, không phải đỉnh trang, nên script tính toạ độ từ vị trí cửa sổ. Ô ngày trống hiện ngày hôm nay màu xám: WebKit vẽ như vậy, giá trị vẫn rỗng.
+Ngày 2027-01-02: 26/26 mục qua trên cả hai. Trên macOS `innerPosition()` của Tauri trả về đỉnh thanh tiêu đề, không phải đỉnh trang, nên script tính toạ độ từ vị trí cửa sổ. Ô ngày trống hiện ngày hôm nay màu xám: WebKit vẽ như vậy, giá trị vẫn rỗng.
 
 ## Lỗi hay gặp
 App thoát ngay lúc mở, báo tài nguyên đang được dùng (`0x800700AA`, "The requested resource is in use"): lần chạy trước bị `kill`, nên tiến trình `msedgewebview2.exe` còn sống và giữ `WEBVIEW2_USER_DATA_FOLDER`. Đóng app bằng `taskkill` không có `/F`, hoặc dùng thư mục mới cho mỗi lần chạy.
